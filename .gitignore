@@ -62,3 +62,6 @@ supabase/.temp/
 
 # Generated localizations (flutter pub get regenerates them)
 lib/l10n/gen/
+
+# Generated code (build_runner regenerates it)
+*.g.dart
