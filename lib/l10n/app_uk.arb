@@ -1,0 +1,9 @@
+{
+  "@@locale": "uk",
+  "appTitle": "AIEnglish",
+  "homeTitle": "Нова співбесіда",
+  "historyTitle": "Історія",
+  "practiceTitle": "Повторення",
+  "historyEmpty": "Тут з'являться твої співбесіди",
+  "practiceEmpty": "Помилок для повторення поки немає"
+}
