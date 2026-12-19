@@ -42,6 +42,8 @@ dependencies:
     sdk: flutter
   drift: ^2.36.0
   drift_flutter: ^0.3.1
+  supabase_flutter: ^2.18.5
+  google_sign_in: ^7.2.0
 
 dev_dependencies:
   flutter_test:
