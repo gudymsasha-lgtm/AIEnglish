@@ -17,21 +17,32 @@ class InterviewRepository {
   final DateTime Function() _now;
   final String Function() _newId;
 
+  /// Starts a new interview. Only one interview can be in progress: an
+  /// unfinished one is marked `abandoned` first, so it never stays hidden.
   Future<String> startInterview({
     required String positionId,
     required String level,
-  }) async {
-    final id = _newId();
-    final now = _now();
-    await _db.into(_db.interviews).insert(InterviewsCompanion.insert(
-          id: id,
-          positionId: positionId,
-          level: level,
-          status: 'inProgress',
-          startedAt: now,
-          updatedAt: now,
-        ));
-    return id;
+  }) {
+    return _db.transaction(() async {
+      final id = _newId();
+      final now = _now();
+      await (_db.update(_db.interviews)
+            ..where((i) => i.status.equals('inProgress')))
+          .write(InterviewsCompanion(
+        status: const Value('abandoned'),
+        updatedAt: Value(now),
+        isDirty: const Value(true),
+      ));
+      await _db.into(_db.interviews).insert(InterviewsCompanion.insert(
+            id: id,
+            positionId: positionId,
+            level: level,
+            status: 'inProgress',
+            startedAt: now,
+            updatedAt: now,
+          ));
+      return id;
+    });
   }
 
   /// Adds the interviewer's next question; its place is after all others.

@@ -55,6 +55,21 @@ void main() {
     expect(await afterRestart.turnsOf(id), hasLength(1));
   });
 
+  test('starting a new interview abandons the unfinished one', () async {
+    final r = repo();
+    final first = await r.startInterview(positionId: 'qa', level: 'B1');
+    clock = clock.add(const Duration(minutes: 1));
+    final second = await r.startInterview(positionId: 'qa', level: 'B1');
+
+    final rows = await db.select(db.interviews).get();
+    final old = rows.singleWhere((i) => i.id == first);
+    expect(old.status, 'abandoned');
+    expect(old.isDirty, isTrue);
+    expect(old.updatedAt, clock);
+    expect((await r.findUnfinished())?.id, second);
+    expect(rows.where((i) => i.status == 'inProgress'), hasLength(1));
+  });
+
   test('finishInterview moves it to history', () async {
     final r = repo();
     final id = await r.startInterview(positionId: 'qa', level: 'C1');
