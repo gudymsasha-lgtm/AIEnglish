@@ -1,19 +1,14 @@
-import 'package:drift/drift.dart' show OrderingTerm;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/local/app_database.dart';
-import '../../data/local/database_provider.dart';
+import '../../data/repositories/providers.dart';
 import '../../l10n/gen/app_localizations.dart';
 
 /// Finished interviews, newest first.
-final historyProvider = StreamProvider<List<Interview>>((ref) {
-  final db = ref.watch(appDatabaseProvider);
-  return (db.select(db.interviews)
-        ..where((i) => i.status.equals('finished'))
-        ..orderBy([(i) => OrderingTerm.desc(i.startedAt)]))
-      .watch();
-});
+final historyProvider = StreamProvider<List<Interview>>(
+  (ref) => ref.watch(interviewRepositoryProvider).watchHistory(),
+);
 
 /// List of past interviews.
 class HistoryScreen extends ConsumerWidget {

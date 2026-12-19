@@ -2,15 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/local/app_database.dart';
-import '../../data/local/database_provider.dart';
+import '../../data/repositories/providers.dart';
 import '../../l10n/gen/app_localizations.dart';
 
 /// Mistakes not yet marked as learned.
-final openMistakesProvider = StreamProvider<List<Mistake>>((ref) {
-  final db = ref.watch(appDatabaseProvider);
-  return (db.select(db.mistakes)..where((m) => m.learned.equals(false)))
-      .watch();
-});
+final openMistakesProvider = StreamProvider<List<Mistake>>(
+  (ref) => ref.watch(practiceRepositoryProvider).watchOpenMistakes(),
+);
 
 /// Offline practice of mistakes and words.
 class PracticeScreen extends ConsumerWidget {
