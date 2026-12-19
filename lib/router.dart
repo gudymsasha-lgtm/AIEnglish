@@ -2,17 +2,35 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'features/auth/auth_providers.dart';
+import 'features/auth/login_screen.dart';
 import 'features/history/history_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/practice/practice_screen.dart';
 import 'l10n/gen/app_localizations.dart';
 
-/// App routes: `/` (new interview), `/history`, `/practice`,
-/// shown as tabs of one bottom navigation bar.
+/// App routes: `/login`, and when signed in `/` (new interview), `/history`,
+/// `/practice` as tabs of one bottom navigation bar.
 final routerProvider = Provider<GoRouter>((ref) {
+  final auth = ref.watch(authRepositoryProvider);
+
+  // Re-run the redirect on every sign-in and sign-out.
+  final authChanged = ValueNotifier<int>(0);
+  final subscription =
+      auth.authStateChanges().listen((_) => authChanged.value++);
+
   final router = GoRouter(
     initialLocation: '/',
+    refreshListenable: authChanged,
+    redirect: (context, state) {
+      final signedIn = auth.currentUser != null;
+      final onLogin = state.matchedLocation == '/login';
+      if (!signedIn) return onLogin ? null : '/login';
+      if (onLogin) return '/';
+      return null;
+    },
     routes: [
+      GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => _MainShell(shell: shell),
         branches: [
@@ -30,7 +48,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
     ],
   );
-  ref.onDispose(router.dispose);
+  ref.onDispose(() {
+    subscription.cancel();
+    authChanged.dispose();
+    router.dispose();
+  });
   return router;
 });
 
