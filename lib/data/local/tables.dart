@@ -11,7 +11,8 @@ mixin SyncColumns on Table {
   Set<Column<Object>> get primaryKey => {id};
 }
 
-/// One interview. [status] is `inProgress` or `finished`;
+/// One interview. [status] is `inProgress`, `finished` or `abandoned`
+/// (a new interview was started before this one was finished);
 /// [level] is `A2`, `B1`, `B2` or `C1`.
 class Interviews extends Table with SyncColumns {
   TextColumn get positionId => text()();
