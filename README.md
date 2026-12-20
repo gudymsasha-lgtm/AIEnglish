@@ -17,7 +17,7 @@ An AI job-interview trainer for practising spoken English. Pick a position and y
 
 - Flutter 3.47 / Dart 3.13, Riverpod, go_router, drift
 - Supabase: Postgres with RLS, Auth, Edge Functions
-- Claude (Anthropic) called only from a Supabase Edge Function — no API keys in the app
+- Google Gemini (free tier, swappable) called only from a Supabase Edge Function — no API keys in the app
 - GitHub Actions CI: `flutter analyze` + `flutter test`
 
 ## Getting started

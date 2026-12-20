@@ -11,7 +11,7 @@ Apply a migration with the Supabase CLI (`supabase db push`) or, as done so far,
 through the Supabase MCP `apply_migration` tool using the same SQL and name.
 
 Applied so far: `initial_schema`, `seed_positions`, `table_grants` (2026-12-19),
-`sync_cursor`, `sync_keep_newest` (2026-12-20).
+`sync_cursor`, `sync_keep_newest` (2026-12-20), `interview_quota` (2026-12-20).
 
 ## Sync cursor
 
@@ -28,6 +28,18 @@ Note: this project does not grant table privileges to `anon` / `authenticated`
 automatically. Every new table needs an explicit `grant` in its migration,
 otherwise the app gets "permission denied" even when RLS would allow the row.
 
+## Daily limit
+
+The server alone counts interviews: 3 per user per UTC day. `begin_interview(id)`
+counts an interview once when it starts (resuming the same id does not count again) and
+returns how many starts are left today; `count_ai_call(id)` allows at most 12 AI calls
+per interview. Both live in `interview_starts` and `usage_daily`, which the app can
+read but never write.
+
+The Supabase security advisor warns that signed-in users can call these two
+SECURITY DEFINER functions. That is intended: the Edge Function calls them with the
+user's own token, and a user calling them directly can only use up their own limit.
+
 ## Sign-in
 
 Google only (decided 2026-12-20). In the dashboard: Authentication → Sign In / Providers →
@@ -40,8 +52,11 @@ change another user's rows, and users cannot write their own daily usage counter
 It runs inside a transaction and ends with `rollback`, so it leaves nothing behind.
 Every check raises an exception if it fails.
 
+`supabase/tests/quota_check.sql` checks the daily limit and the AI call cap the same way
+and ends with `quota_check passed`.
+
 ## Secrets
 
 Only the project URL and the publishable key are in the app
 (`lib/config/supabase_config.dart`). The `service_role` key, the database password
-and the Anthropic key live only in Supabase (project settings / Edge Function secrets).
+and the Gemini API key (`GEMINI_API_KEY`) live only in Supabase (project settings / Edge Function secrets).
