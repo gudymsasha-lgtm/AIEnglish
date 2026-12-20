@@ -29,7 +29,26 @@ flutter run
 
 ## Backend
 
-Supabase (project setup and migrations will live in `supabase/`). Coming in a later milestone.
+Supabase: Postgres with Row Level Security and sign-in (email + Google).
+Schema changes are migration files in `supabase/migrations/`; see [supabase/README.md](supabase/README.md).
+
+## Offline-first sync
+
+The local SQLite database (drift) is the source of truth; the app works without a network.
+
+- Every row has a UUID made on the phone, `updatedAt` (UTC) and an `isDirty` flag.
+- **Push:** dirty rows are upserted by `id`, parent tables first. A row is marked clean only
+  if it did not change while it was being sent.
+- **Pull:** rows the server received after the saved cursor. The cursor is the server-side
+  `synced_at` set by a trigger, not the phone's clock, so late uploads from another device
+  are never skipped.
+- **Conflicts:** the newer `updated_at` wins, on the phone and on the server (a trigger skips
+  older updates).
+- **When:** after sign-in and at start, when the network comes back, when the app returns to
+  the screen, and on pull-to-refresh in History. One sync at a time.
+- If another account signs in on the same phone, the previous account's local data is removed.
+
+Code: `lib/data/sync/` (`SyncEngine`, `SyncController`), tests in `test/data/`.
 
 ## Docs
 

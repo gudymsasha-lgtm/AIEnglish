@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:ai_english/app.dart';
 import 'package:ai_english/data/local/app_database.dart';
 import 'package:ai_english/data/local/database_provider.dart';
+import 'package:ai_english/data/sync/sync_controller.dart';
+import 'package:ai_english/data/sync/sync_providers.dart';
 import 'package:ai_english/features/auth/auth_providers.dart';
 import 'package:drift/drift.dart' show DatabaseConnection;
 import 'package:drift/native.dart';
@@ -10,7 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'features/auth/fake_auth_repository.dart';
 
-/// The whole app with an in-memory database and a fake sign-in.
+/// The whole app with an in-memory database, a fake sign-in and a fake sync.
 class TestApp {
   TestApp({bool signedIn = true})
       : auth = FakeAuthRepository(
@@ -23,11 +27,26 @@ class TestApp {
   final FakeAuthRepository auth;
   final AppDatabase db;
 
+  /// How many times the app asked to sync, and whether that sync fails.
+  int syncCalls = 0;
+  bool syncFails = false;
+
+  /// Network state the app sees: add `false` (offline) or `true` (online).
+  final online = StreamController<bool>.broadcast();
+
   Future<void> pump(WidgetTester tester) async {
     await tester.pumpWidget(ProviderScope(
       overrides: [
         appDatabaseProvider.overrideWithValue(db),
         authRepositoryProvider.overrideWithValue(auth),
+        onlineChangesProvider.overrideWithValue(online.stream),
+        syncControllerProvider.overrideWithValue(SyncController(
+          sync: (_) async {
+            syncCalls++;
+            if (syncFails) throw Exception('sync failed');
+          },
+          currentUserId: () => auth.currentUser?.id,
+        )),
       ],
       child: const AiEnglishApp(),
     ));

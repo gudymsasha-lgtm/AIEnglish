@@ -85,7 +85,10 @@ class SyncEngine {
                 .insertOnConflictUpdate(table.fromRemote(json));
           }
         }
-        cursor = rows.last['synced_at']! as String;
+        // Saved as UTC with 'Z' (no '+' to get lost in a URL query).
+        cursor = DateTime.parse(rows.last['synced_at']! as String)
+            .toUtc()
+            .toIso8601String();
         await _db.writeSyncValue(key, cursor!);
       });
       if (rows.length < pullPage) return;
