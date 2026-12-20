@@ -47,6 +47,28 @@ begin
   end if;
 end $$;
 
+-- Conflict rule: an older change never overwrites a newer one.
+do $$
+begin
+  insert into public.vocabulary_items (id, word, translation, example, updated_at)
+  values ('00000000-0000-0000-0000-0000000000a3', 'newest', 't', 'e', '2026-12-20T12:00:00Z');
+  insert into public.vocabulary_items (id, word, translation, example, updated_at)
+  values ('00000000-0000-0000-0000-0000000000a3', 'older', 't', 'e', '2026-12-20T11:00:00Z')
+  on conflict (id) do update set word = excluded.word, updated_at = excluded.updated_at;
+  if (select word from public.vocabulary_items
+        where id = '00000000-0000-0000-0000-0000000000a3') <> 'newest' then
+    raise exception 'sync: an older change must not overwrite a newer one';
+  end if;
+
+  insert into public.vocabulary_items (id, word, translation, example, updated_at)
+  values ('00000000-0000-0000-0000-0000000000a3', 'newer still', 't', 'e', '2026-12-20T13:00:00Z')
+  on conflict (id) do update set word = excluded.word, updated_at = excluded.updated_at;
+  if (select word from public.vocabulary_items
+        where id = '00000000-0000-0000-0000-0000000000a3') <> 'newer still' then
+    raise exception 'sync: a newer change must be stored';
+  end if;
+end $$;
+
 -- User B must not see or change it.
 select set_config('request.jwt.claims',
   '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
