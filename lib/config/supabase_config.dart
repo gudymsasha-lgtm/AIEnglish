@@ -6,5 +6,5 @@ const supabaseUrl = 'https://ykujgdbnkhesqihiyyad.supabase.co';
 const supabasePublishableKey = 'sb_publishable_kQScThtX9TNlOrYaC3XhIg_YFzcGVMC';
 
 /// Google OAuth "Web application" client id (public, not a secret).
-/// Set in plan 2, task 5; until then Google sign-in is not configured.
-const String? googleWebClientId = null;
+const googleWebClientId =
+    '972422741754-shb66jgiq1pvqd3uhnlbp0rlfb1704o1.apps.googleusercontent.com';
