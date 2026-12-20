@@ -6,6 +6,7 @@ import 'features/auth/auth_providers.dart';
 import 'features/auth/login_screen.dart';
 import 'features/history/history_screen.dart';
 import 'features/home/home_screen.dart';
+import 'features/interview/interview_screen.dart';
 import 'features/practice/practice_screen.dart';
 import 'l10n/gen/app_localizations.dart';
 
@@ -31,6 +32,20 @@ final routerProvider = Provider<GoRouter>((ref) {
     },
     routes: [
       GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
+      // Over the tabs: `/interview/new?position=..&level=..` or `/interview/<id>` to continue.
+      GoRoute(
+        path: '/interview/:id',
+        builder: (_, state) {
+          final id = state.pathParameters['id']!;
+          final query = state.uri.queryParameters;
+          return id == 'new'
+              ? InterviewScreen.start(
+                  positionId: query['position'] ?? '',
+                  level: const {'A2', 'B1', 'B2', 'C1'}.contains(query['level']) ? query['level']! : 'B1',
+                )
+              : InterviewScreen.resume(resumeId: id);
+        },
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => _MainShell(shell: shell),
         branches: [

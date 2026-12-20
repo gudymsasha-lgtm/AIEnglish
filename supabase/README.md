@@ -11,7 +11,7 @@ Apply a migration with the Supabase CLI (`supabase db push`) or, as done so far,
 through the Supabase MCP `apply_migration` tool using the same SQL and name.
 
 Applied so far: `initial_schema`, `seed_positions`, `table_grants` (2026-12-19),
-`sync_cursor`, `sync_keep_newest` (2026-12-20), `interview_quota` (2026-12-20).
+`sync_cursor`, `sync_keep_newest` (2026-12-20), `interview_quota`, `interview_quota_refund` (2026-12-20).
 
 ## Sync cursor
 
@@ -33,7 +33,8 @@ otherwise the app gets "permission denied" even when RLS would allow the row.
 The server alone counts interviews: 3 per user per UTC day. `begin_interview(id)`
 counts an interview once when it starts (resuming the same id does not count again) and
 returns how many starts are left today; `count_ai_call(id)` allows at most 12 AI calls
-per interview. Both live in `interview_starts` and `usage_daily`, which the app can
+per interview; `refund_ai_call(id)` gives one back when the AI was only busy (rate
+limit), so a busy AI does not use up the interview. They live in `interview_starts` and `usage_daily`, which the app can
 read but never write.
 
 The Supabase security advisor warns that signed-in users can call these two

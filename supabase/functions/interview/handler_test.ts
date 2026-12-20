@@ -17,6 +17,10 @@ class FakeBackend implements Backend {
     if (this.beginError) return Promise.reject(new BackendError(this.beginError));
     return Promise.resolve(this.remaining);
   }
+  refundAiCall(interviewId: string): Promise<void> {
+    this.calls.push(`refund:${interviewId}`);
+    return Promise.resolve();
+  }
   countAiCall(interviewId: string): Promise<void> {
     this.calls.push(`count:${interviewId}`);
     if (this.countError) return Promise.reject(new BackendError(this.countError));
@@ -74,7 +78,7 @@ Deno.test("start: counts the interview, then asks the first question", async () 
   const res = await handler(post(start));
   assertEquals(res.status, 200);
   assertEquals(await res.json(), { question: "Tell me about yourself.", remainingToday: 2 });
-  assertEquals(backend.calls, [`begin:${id}`, `count:${id}`, "position:flutter_dev"]);
+  assertEquals(backend.calls, ["position:flutter_dev", `begin:${id}`, `count:${id}`]);
   assertEquals(seenAuth, ["Bearer user-token"]);
   assertEquals(model.lastMessages.length, 1);
 });
@@ -92,7 +96,7 @@ Deno.test("next: returns mistakes and the next question", async () => {
     nextQuestion: "Why Flutter?",
     done: false,
   });
-  assertEquals(backend.calls, [`count:${id}`, "position:flutter_dev"]);
+  assertEquals(backend.calls, ["position:flutter_dev", `count:${id}`]);
 });
 
 Deno.test("no Authorization header is 401 and touches nothing", async () => {
@@ -118,12 +122,28 @@ Deno.test("bad JSON or bad fields are 400 bad_request", async () => {
   assertEquals(backend.calls, []);
 });
 
-Deno.test("unknown position is 400 and the model is not called", async () => {
+Deno.test("unknown position is 400 and does not use up a daily start", async () => {
   const { backend, model, handler } = setup();
   backend.title = null;
   const res = await handler(post(start));
   assertEquals(res.status, 400);
   assertEquals(model.lastMessages, []);
+  assertEquals(backend.calls, ["position:flutter_dev"]);
+});
+
+Deno.test("a busy AI (rate limit) gives the AI call back", async () => {
+  const { backend, model, handler } = setup();
+  model.reply = new AiQuotaExceeded("429");
+  const res = await handler(post(next));
+  assertEquals(res.status, 502);
+  assertEquals(backend.calls, ["position:flutter_dev", `count:${id}`, `refund:${id}`]);
+});
+
+Deno.test("a broken AI answer still counts as an AI call", async () => {
+  const { backend, model, handler } = setup();
+  model.reply = "not json";
+  await handler(post(next));
+  assertEquals(backend.calls.includes(`refund:${id}`), false);
 });
 
 Deno.test("daily limit is 429 and the model is not called", async () => {
@@ -168,4 +188,11 @@ Deno.test("model trouble is 502 ai_unavailable", async () => {
     assertEquals(res.status, 502, String(reply));
     assertEquals(await res.json(), { error: "ai_unavailable" });
   }
+});
+
+Deno.test("a caller who is not signed in (database says permission denied) gets 401", async () => {
+  const { backend, handler } = setup();
+  backend.beginError = "permission denied for function begin_interview";
+  const res = await handler(post({ action: "start", interviewId: id, positionId: "flutter_dev", level: "B1" }));
+  assertEquals(res.status, 401);
 });

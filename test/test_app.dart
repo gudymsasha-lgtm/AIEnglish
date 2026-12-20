@@ -6,6 +6,9 @@ import 'package:ai_english/data/local/database_provider.dart';
 import 'package:ai_english/data/sync/sync_controller.dart';
 import 'package:ai_english/data/sync/sync_providers.dart';
 import 'package:ai_english/features/auth/auth_providers.dart';
+import 'package:ai_english/features/interview/interview_providers.dart';
+import 'package:ai_english/features/interview/positions_repository.dart';
+import 'package:ai_english/features/interview/voice/voice_providers.dart';
 import 'package:drift/drift.dart' show DatabaseConnection;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -13,6 +16,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'features/auth/fake_auth_repository.dart';
+import 'features/interview/fake_interview_api.dart';
+import 'features/interview/fake_voice.dart';
 
 /// The whole app with an in-memory database, a fake sign-in and a fake sync.
 class TestApp {
@@ -31,6 +36,19 @@ class TestApp {
   int syncCalls = 0;
   bool syncFails = false;
 
+  /// The AI interviewer, the voice and the server lists the app sees.
+  final api = FakeInterviewApi();
+  final recognizer = FakeSpeechRecognizer();
+  final speaker = FakeSpeaker();
+  List<Position> positions = const [
+    Position(id: 'flutter_dev', titleUk: 'Flutter-розробник', titleEn: 'Flutter developer'),
+    Position(id: 'waiter', titleUk: 'Офіціант', titleEn: 'Waiter'),
+  ];
+  int remainingToday = 3;
+
+  /// The server lists (positions, today's limit) cannot be loaded: no internet.
+  bool serverListsFail = false;
+
   /// Network state the app sees: add `false` (offline) or `true` (online).
   final online = StreamController<bool>.broadcast();
 
@@ -40,6 +58,17 @@ class TestApp {
         appDatabaseProvider.overrideWithValue(db),
         authRepositoryProvider.overrideWithValue(auth),
         onlineChangesProvider.overrideWithValue(online.stream),
+        interviewApiProvider.overrideWithValue(api),
+        speechRecognizerProvider.overrideWithValue(recognizer),
+        speakerProvider.overrideWithValue(speaker),
+        positionsProvider.overrideWith((ref) async {
+          if (serverListsFail) throw Exception('offline');
+          return positions;
+        }),
+        remainingTodayProvider.overrideWith((ref) async {
+          if (serverListsFail) throw Exception('offline');
+          return remainingToday;
+        }),
         syncControllerProvider.overrideWithValue(SyncController(
           sync: (_) async {
             syncCalls++;

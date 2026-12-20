@@ -105,7 +105,8 @@ void main() {
       502: InterviewApiError.aiUnavailable,
       503: InterviewApiError.aiUnavailable,
       409: InterviewApiError.notAllowed,
-      401: InterviewApiError.notAllowed,
+      // A token that expired a moment ago: Retry should work after it refreshes.
+      401: InterviewApiError.unknown,
       400: InterviewApiError.unknown,
       500: InterviewApiError.unknown,
     };

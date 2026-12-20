@@ -15,7 +15,7 @@ function env(name: string): string {
 }
 
 const supabaseUrl = env("SUPABASE_URL");
-const supabaseKey = Deno.env.get("SUPABASE_ANON_KEY") ?? env("SUPABASE_PUBLISHABLE_KEY");
+const supabaseKey = Deno.env.get("SUPABASE_ANON_KEY") || env("SUPABASE_PUBLISHABLE_KEY");
 const model = new GeminiModel(env("GEMINI_API_KEY"), Deno.env.get("GEMINI_MODEL") || undefined);
 
 function backendFor(authorization: string): Backend {
@@ -32,6 +32,10 @@ function backendFor(authorization: string): Backend {
     },
     async countAiCall(interviewId) {
       const { error } = await db.rpc("count_ai_call", { p_interview_id: interviewId });
+      if (error) throw new BackendError(error.message);
+    },
+    async refundAiCall(interviewId) {
+      const { error } = await db.rpc("refund_ai_call", { p_interview_id: interviewId });
       if (error) throw new BackendError(error.message);
     },
     async positionTitleEn(positionId) {

@@ -30,8 +30,8 @@ class Harness {
         currentUserId: () => 'user-1',
       )),
     ]);
-    // Keep the auto-disposed controller alive for the whole test.
-    container.listen(interviewControllerProvider, (_, _) {});
+    // Keep the auto-disposed controller alive, like an open screen.
+    openScreen();
   }
 
   final AppDatabase db;
@@ -40,6 +40,15 @@ class Harness {
   final speaker = FakeSpeaker();
   int syncCalls = 0;
   late final ProviderContainer container;
+  ProviderSubscription<InterviewState>? _screen;
+
+  void openScreen() => _screen = container.listen(interviewControllerProvider, (_, _) {});
+
+  /// Like pressing Back: nobody watches the controller any more.
+  void closeScreen() {
+    _screen?.close();
+    _screen = null;
+  }
 
   InterviewController get controller => container.read(interviewControllerProvider.notifier);
   InterviewState get state => container.read(interviewControllerProvider);
@@ -235,5 +244,91 @@ void main() {
     hold.complete();
     await starting;
     expect(h.state.phase, InterviewPhase.waitingForAnswer);
+  });
+
+  test('leaving the screen while the AI answers loses nothing and does not crash', () async {
+    await h.controller.begin(positionId: 'flutter_dev', level: 'B1');
+    h.api.mistakesFor['He go.'] = const [
+      MistakeDraft(original: 'He go', corrected: 'He goes', explanation: 'e'),
+    ];
+    final hold = Completer<void>();
+    h.api.holdNext = hold;
+    h.recognizer.nextAnswer = 'He go.';
+    final controller = h.controller;
+    await controller.holdMicDown();
+    final answering = controller.holdMicUp();
+    await pumpEventQueue();
+
+    h.closeScreen();
+    await pumpEventQueue();
+    hold.complete();
+    await answering;
+
+    expect((await h.turns()).map((t) => t.question), ['Q1?', 'Q2?']);
+    expect(await h.db.select(h.db.mistakes).get(), hasLength(1));
+
+    h.openScreen();
+    final id = (await h.interview()).id;
+    await h.controller.resume(id);
+    expect(h.state.phase, InterviewPhase.waitingForAnswer);
+    expect(h.api.nextCalls, hasLength(1), reason: 'the answer is not sent twice');
+    expect(await h.db.select(h.db.mistakes).get(), hasLength(1));
+  });
+
+  test('two fingers on the mic send the answer once', () async {
+    await h.controller.begin(positionId: 'flutter_dev', level: 'B1');
+    h.recognizer.nextAnswer = 'One answer.';
+    await Future.wait([h.controller.holdMicDown(), h.controller.holdMicDown()]);
+    await Future.wait([h.controller.holdMicUp(), h.controller.holdMicUp()]);
+
+    expect(h.recognizer.startCalls, 1);
+    expect(h.api.nextCalls, hasLength(1));
+    expect(await h.turns(), hasLength(2));
+  });
+
+  test('releasing the mic during the permission dialog does not start listening', () async {
+    await h.controller.begin(positionId: 'flutter_dev', level: 'B1');
+    final dialog = Completer<void>();
+    h.recognizer.readyGate = dialog;
+
+    final down = h.controller.holdMicDown();
+    await h.controller.holdMicUp();
+    dialog.complete();
+    await down;
+
+    expect(h.recognizer.listening, isFalse);
+    expect(h.state.phase, InterviewPhase.waitingForAnswer);
+  });
+
+  test('text heard after the mic is released does not reappear', () async {
+    await h.controller.begin(positionId: 'flutter_dev', level: 'B1');
+    h.recognizer.nextAnswer = 'Answer.';
+    await h.controller.holdMicDown();
+    await h.controller.holdMicUp();
+    h.recognizer.onPartial!('late words');
+    expect(h.state.partialAnswer, isEmpty);
+  });
+
+  test('closing the screen while listening stops the microphone', () async {
+    await h.controller.begin(positionId: 'flutter_dev', level: 'B1');
+    await h.controller.holdMicDown();
+    h.closeScreen();
+    await pumpEventQueue();
+    expect(h.recognizer.listening, isFalse);
+  });
+
+  test('an interview the server will not continue is closed', () async {
+    await h.controller.begin(positionId: 'flutter_dev', level: 'B1');
+    h.api.failNext = InterviewApiError.notAllowed;
+    await h.say('Answer.');
+
+    expect(h.state.error, InterviewApiError.notAllowed);
+    expect((await h.interview()).status, 'abandoned');
+  });
+
+  test('resuming an interview that does not exist shows an error', () async {
+    await h.controller.resume('no-such-id');
+    expect(h.state.phase, InterviewPhase.failed);
+    expect(h.state.error, InterviewApiError.notAllowed);
   });
 }

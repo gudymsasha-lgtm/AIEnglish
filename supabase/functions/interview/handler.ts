@@ -7,7 +7,7 @@
 // Errors: 400 bad_request, 401 unauthorized, 405, 409 not_started | too_many_calls |
 // not_allowed, 429 daily_limit_reached, 502 ai_unavailable, 500 server_error.
 
-import type { AiModel } from "./ai_model.ts";
+import { type AiModel, AiQuotaExceeded } from "./ai_model.ts";
 import {
   BadModelOutput,
   BadRequest,
@@ -25,6 +25,8 @@ export interface Backend {
   beginInterview(interviewId: string): Promise<number>;
   /** `count_ai_call`. */
   countAiCall(interviewId: string): Promise<void>;
+  /** `refund_ai_call`: gives back a call the AI could not serve (rate limit). */
+  refundAiCall(interviewId: string): Promise<void>;
   /** English title of the position, or null if there is no such position. */
   positionTitleEn(positionId: string): Promise<string | null>;
 }
@@ -75,17 +77,21 @@ export function createHandler(
     let remainingToday = 0;
     let title: string | null;
     try {
+      // The position first: a bad one must not use up a daily start.
+      title = await backend.positionTitleEn(request.positionId);
+      if (title === null) return json(400, { error: "bad_request" });
       if (request.action === "start") remainingToday = await backend.beginInterview(request.interviewId);
       await backend.countAiCall(request.interviewId);
-      title = await backend.positionTitleEn(request.positionId);
     } catch (error) {
-      const mapped = error instanceof BackendError ? BACKEND_ERRORS[error.code] : undefined;
+      // Without a user session (only the public key) the database refuses outright.
+      const code = error instanceof BackendError && error.code.startsWith("permission denied")
+        ? "not_signed_in"
+        : error instanceof BackendError ? error.code : "";
+      const mapped = BACKEND_ERRORS[code];
       if (mapped) return json(mapped[0], { error: mapped[1] });
       console.error("interview: database error", error);
       return json(500, { error: "server_error" });
     }
-    if (title === null) return json(400, { error: "bad_request" });
-
     try {
       const text = await model.generateJson(
         buildSystemPrompt(title, request.level),
@@ -99,6 +105,10 @@ export function createHandler(
     } catch (error) {
       const kind = error instanceof BadModelOutput ? "bad output" : "model error";
       console.error(`interview: ${kind}`, error);
+      if (error instanceof AiQuotaExceeded) {
+        // The AI was only busy: this attempt should not count against the interview.
+        await backend.refundAiCall(request.interviewId).catch((e) => console.error("interview: refund failed", e));
+      }
       return json(502, { error: "ai_unavailable" });
     }
   };

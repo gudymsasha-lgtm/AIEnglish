@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented here.
 
+## [0.4.0] - 2026-12-20
+
+### Added
+- Voice interview with an AI interviewer (Google Gemini, free tier) through the Supabase Edge Function `interview`: pick a position and level, the interviewer asks 6–8 questions aloud and as text, you answer by holding the mic.
+- A warning mark next to an answer with mistakes; tapping it shows the better phrase and a short explanation in Ukrainian. Mistakes are saved for practice.
+- Daily limit of 3 interviews per UTC day, counted by the server; "Today left: N of 3" on the start screen. At most 12 AI calls per interview.
+- Every answer is saved on the phone before it is sent; after a network drop "Retry" or "Continue" picks up from the same question.
+- Deno tests for the Edge Function, run in CI.
+
+### Fixed
+- Release builds now declare the internet permission.
+
 ## [0.3.0] - 2026-12-20
 
 ### Added

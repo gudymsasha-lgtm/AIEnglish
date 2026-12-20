@@ -118,7 +118,7 @@ InterviewApiError mapInterviewError(Object error) {
     return switch (error.status) {
       429 => InterviewApiError.dailyLimit,
       502 || 503 || 504 => InterviewApiError.aiUnavailable,
-      401 || 403 || 409 => InterviewApiError.notAllowed,
+      403 || 409 => InterviewApiError.notAllowed,
       _ => InterviewApiError.unknown,
     };
   }

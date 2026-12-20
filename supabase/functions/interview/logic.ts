@@ -10,6 +10,7 @@ export const MIN_QUESTIONS = 6;
 export const MAX_QUESTIONS = 8;
 export const MAX_ANSWER_LENGTH = 2000;
 const MAX_QUESTION_LENGTH = 1000;
+const MAX_MISTAKES = 5;
 
 export interface QaPair {
   question: string;
@@ -203,9 +204,12 @@ function readOutput(text: string): RawOutput {
       throw new BadModelOutput("bad mistake");
     }
     return { original: m.original.trim(), corrected: m.corrected.trim(), explanation: m.explanation.trim() };
-  }).filter((m) => m.original !== "" && m.corrected !== "" && m.original !== m.corrected);
+  }).filter((m) => m.original !== "" && m.corrected !== "" && m.original !== m.corrected)
+    .slice(0, MAX_MISTAKES);
 
   const question = typeof next === "string" ? next.trim() : "";
+  // The phone sends questions back on the next call, where longer ones are refused.
+  if (question.length > MAX_QUESTION_LENGTH) throw new BadModelOutput("question too long");
   return { mistakes, nextQuestion: question === "" ? null : question };
 }
 

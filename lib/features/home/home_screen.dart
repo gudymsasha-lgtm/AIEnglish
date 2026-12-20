@@ -1,17 +1,46 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../l10n/gen/app_localizations.dart';
 import '../auth/auth_providers.dart';
 import '../auth/auth_repository.dart';
+import '../interview/interview_providers.dart';
+import '../interview/positions_repository.dart';
 
-/// Start of a new interview. Position and level pickers come in plan 4.
-class HomeScreen extends ConsumerWidget {
+const _levels = ['A2', 'B1', 'B2', 'C1'];
+
+/// Start of a new interview: position, level, today's limit; or continue an
+/// unfinished one.
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  String? _positionId;
+  String _level = 'B1';
+
+  Future<void> _openInterview(String location) async {
+    await context.push(location);
+    // The interview may have used up a start or hit the limit.
+    ref.invalidate(remainingTodayProvider);
+  }
+
+  void _reload() {
+    ref.invalidate(positionsProvider);
+    ref.invalidate(remainingTodayProvider);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final positions = ref.watch(positionsProvider);
+    final remaining = ref.watch(remainingTodayProvider);
+    final unfinished = ref.watch(unfinishedInterviewProvider).value;
+
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.homeTitle),
@@ -29,7 +58,107 @@ class HomeScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: const SizedBox.shrink(),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          if (unfinished != null)
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.play_circle_outline),
+                title: Text(l10n.resumeTitle),
+                subtitle: Text(_titleOf(positions.value, unfinished.positionId)),
+                trailing: FilledButton.tonal(
+                  onPressed: () => _openInterview('/interview/${unfinished.id}'),
+                  child: Text(l10n.resumeButton),
+                ),
+              ),
+            ),
+          if (positions.hasError || remaining.hasError)
+            _NeedInternet(onRetry: _reload)
+          else if (!positions.hasValue || !remaining.hasValue)
+            const Padding(
+              padding: EdgeInsets.all(32),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else ..._form(l10n, positions.requireValue, remaining.requireValue),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _form(AppLocalizations l10n, List<Position> positions, int remaining) {
+    final theme = Theme.of(context);
+    final canStart = _positionId != null && remaining > 0;
+    return [
+      const SizedBox(height: 8),
+      Text(l10n.positionLabel, style: theme.textTheme.titleMedium),
+      const SizedBox(height: 8),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final position in positions)
+            ChoiceChip(
+              label: Text(position.titleUk),
+              selected: _positionId == position.id,
+              onSelected: (_) => setState(() => _positionId = position.id),
+            ),
+        ],
+      ),
+      const SizedBox(height: 24),
+      Text(l10n.levelLabel, style: theme.textTheme.titleMedium),
+      const SizedBox(height: 8),
+      SegmentedButton<String>(
+        segments: [for (final level in _levels) ButtonSegment(value: level, label: Text(level))],
+        selected: {_level},
+        onSelectionChanged: (selection) => setState(() => _level = selection.single),
+      ),
+      const SizedBox(height: 24),
+      Text(
+        l10n.todayLeft(remaining, dailyInterviewLimit),
+        style: theme.textTheme.bodyLarge,
+        textAlign: TextAlign.center,
+      ),
+      const SizedBox(height: 12),
+      FilledButton(
+        onPressed: canStart
+            ? () => _openInterview(Uri(
+                  path: '/interview/new',
+                  queryParameters: {'position': _positionId!, 'level': _level},
+                ).toString())
+            : null,
+        child: Text(l10n.startButton),
+      ),
+    ];
+  }
+
+  static String _titleOf(List<Position>? positions, String id) {
+    for (final position in positions ?? const <Position>[]) {
+      if (position.id == id) return position.titleUk;
+    }
+    return id;
+  }
+}
+
+class _NeedInternet extends StatelessWidget {
+  const _NeedInternet({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Padding(
+      padding: const EdgeInsets.all(32),
+      child: Column(
+        children: [
+          const Icon(Icons.wifi_off, size: 48),
+          const SizedBox(height: 12),
+          Text(l10n.needInternet, textAlign: TextAlign.center),
+          const SizedBox(height: 12),
+          OutlinedButton(onPressed: onRetry, child: Text(l10n.retryButton)),
+        ],
+      ),
     );
   }
 }
