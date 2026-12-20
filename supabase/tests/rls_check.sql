@@ -25,6 +25,28 @@ begin
   end if;
 end $$;
 
+-- Sync cursor: the server sets synced_at itself, the phone cannot.
+do $$
+declare
+  first_synced timestamptz;
+begin
+  insert into public.vocabulary_items (id, word, translation, example, updated_at, synced_at)
+  values ('00000000-0000-0000-0000-0000000000a2', 'deadline', 'термін', 'We met the deadline.',
+          now(), '2000-01-01');
+  select synced_at into first_synced from public.vocabulary_items
+    where id = '00000000-0000-0000-0000-0000000000a2';
+  if first_synced < now() - interval '1 minute' then
+    raise exception 'sync: synced_at must be set by the server, not the client';
+  end if;
+
+  update public.vocabulary_items set learned = true
+    where id = '00000000-0000-0000-0000-0000000000a2';
+  if (select synced_at from public.vocabulary_items
+        where id = '00000000-0000-0000-0000-0000000000a2') <= first_synced then
+    raise exception 'sync: synced_at must grow on every update';
+  end if;
+end $$;
+
 -- User B must not see or change it.
 select set_config('request.jwt.claims',
   '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
