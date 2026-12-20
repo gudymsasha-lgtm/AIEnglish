@@ -61,7 +61,9 @@ class FakeSyncRemote implements SyncRemote {
           (a['synced_at']! as String).compareTo(b['synced_at']! as String));
     return rows
         .where((r) =>
-            cursor == null || (r['synced_at']! as String).compareTo(cursor) > 0)
+            cursor == null ||
+            DateTime.parse(r['synced_at']! as String)
+                .isAfter(DateTime.parse(cursor)))
         .take(limit)
         .map((r) => {...r})
         .toList();

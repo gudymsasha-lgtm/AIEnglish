@@ -89,8 +89,10 @@ void main() {
     final words = await db.select(db.vocabularyItems).get();
     expect(words, hasLength(5));
     expect(words.every((w) => !w.isDirty), isTrue);
-    expect(await db.readSyncValue('cursor:vocabulary_items'),
-        remote.tables['vocabulary_items']!['s4']!['synced_at']);
+    final cursor = await db.readSyncValue('cursor:vocabulary_items');
+    expect(cursor, endsWith('Z'));
+    expect(DateTime.parse(cursor!),
+        DateTime.parse(remote.tables['vocabulary_items']!['s4']!['synced_at']! as String));
   });
 
   test('next sync only asks for rows after the saved cursor', () async {
