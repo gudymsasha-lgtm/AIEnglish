@@ -11,7 +11,7 @@ class FakeAuthRepository implements AuthRepository {
   final _changes = StreamController<AuthUser?>.broadcast();
   AuthUser? _user;
 
-  /// Thrown (once) by the next sign-in or sign-up call.
+  /// Thrown (once) by the next sign-in call.
   AuthFailure? nextFailure;
 
   /// The Google window is closed by the user.
@@ -24,16 +24,6 @@ class FakeAuthRepository implements AuthRepository {
     _changes.add(user);
   }
 
-  Future<void> _attempt() async {
-    calls++;
-    final failure = nextFailure;
-    if (failure != null) {
-      nextFailure = null;
-      throw failure;
-    }
-    _set(testUser);
-  }
-
   @override
   AuthUser? get currentUser => _user;
 
@@ -44,20 +34,15 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<void> signInWithEmail({required String email, required String password}) =>
-      _attempt();
-
-  @override
-  Future<void> signUpWithEmail({required String email, required String password}) =>
-      _attempt();
-
-  @override
-  Future<void> signInWithGoogle() {
-    if (googleCancels) {
-      calls++;
-      throw const AuthFailure(AuthFailureCode.cancelled);
+  Future<void> signInWithGoogle() async {
+    calls++;
+    if (googleCancels) throw const AuthFailure(AuthFailureCode.cancelled);
+    final failure = nextFailure;
+    if (failure != null) {
+      nextFailure = null;
+      throw failure;
     }
-    return _attempt();
+    _set(testUser);
   }
 
   @override

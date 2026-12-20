@@ -16,14 +16,6 @@ AuthFailureCode mapAuthError(Object error) {
   if (error is AuthRetryableFetchException || error is SocketException) {
     return AuthFailureCode.network;
   }
-  if (error is AuthException) {
-    return switch (error.code) {
-      'invalid_credentials' => AuthFailureCode.invalidCredentials,
-      'user_already_exists' || 'email_exists' => AuthFailureCode.emailInUse,
-      'weak_password' => AuthFailureCode.weakPassword,
-      _ => AuthFailureCode.unknown,
-    };
-  }
   return AuthFailureCode.unknown;
 }
 
@@ -33,7 +25,7 @@ class SupabaseAuthRepository implements AuthRepository {
 
   final GoTrueClient _auth;
 
-  /// Google OAuth "Web application" client id; null until configured.
+  /// Google OAuth "Web application" client id.
   final String? googleServerClientId;
   bool _googleReady = false;
 
@@ -58,20 +50,6 @@ class SupabaseAuthRepository implements AuthRepository {
       throw AuthFailure(mapAuthError(error));
     }
   }
-
-  @override
-  Future<void> signInWithEmail({
-    required String email,
-    required String password,
-  }) =>
-      _guard(() => _auth.signInWithPassword(email: email, password: password));
-
-  @override
-  Future<void> signUpWithEmail({
-    required String email,
-    required String password,
-  }) =>
-      _guard(() => _auth.signUp(email: email, password: password));
 
   @override
   Future<void> signInWithGoogle() => _guard(() async {

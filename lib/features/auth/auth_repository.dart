@@ -8,9 +8,6 @@ class AuthUser {
 
 /// Why signing in failed, in terms the UI can explain in Ukrainian.
 enum AuthFailureCode {
-  invalidCredentials,
-  emailInUse,
-  weakPassword,
   network,
   cancelled,
   unknown,
@@ -25,22 +22,12 @@ class AuthFailure implements Exception {
   String toString() => 'AuthFailure($code)';
 }
 
-/// Sign-in for the app. Implementations throw only [AuthFailure].
+/// Sign-in for the app: Google only. Implementations throw only [AuthFailure].
 abstract interface class AuthRepository {
   AuthUser? get currentUser;
 
   /// Emits the current user right away, then on every sign-in and sign-out.
   Stream<AuthUser?> authStateChanges();
-
-  Future<void> signInWithEmail({
-    required String email,
-    required String password,
-  });
-
-  Future<void> signUpWithEmail({
-    required String email,
-    required String password,
-  });
 
   Future<void> signInWithGoogle();
 

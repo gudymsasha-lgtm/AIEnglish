@@ -6,7 +6,7 @@ An AI job-interview trainer for practising spoken English. Pick a position and y
 
 ## Features (planned for v1)
 
-- Sign in with email or Google (Supabase Auth)
+- Sign in with Google (Supabase Auth)
 - Voice interview: 6–8 questions, interviewer speaks and shows text, you answer by voice (on-device speech recognition)
 - ⚠ markers on phrases with mistakes during the interview, full review afterwards
 - Offline-first: history, mistakes and words are stored locally (SQLite / drift) and synced to Supabase when online
@@ -29,7 +29,7 @@ flutter run
 
 ## Backend
 
-Supabase: Postgres with Row Level Security and sign-in (email + Google).
+Supabase: Postgres with Row Level Security and Google sign-in.
 Schema changes are migration files in `supabase/migrations/`; see [supabase/README.md](supabase/README.md).
 
 ## Offline-first sync

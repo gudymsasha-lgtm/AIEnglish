@@ -5,67 +5,35 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../test_app.dart';
 
 void main() {
-  Future<void> fillForm(WidgetTester tester, String email, String password) async {
-    await tester.enterText(find.widgetWithText(TextFormField, 'Пошта'), email);
-    await tester.enterText(find.widgetWithText(TextFormField, 'Пароль'), password);
-  }
+  const google = 'Увійти через Google';
 
-  testWidgets('no user opens login screen', (tester) async {
+  testWidgets('no user opens login screen with Google only', (tester) async {
     final app = TestApp(signedIn: false);
     await app.pump(tester);
     expect(find.text('Вхід'), findsOneWidget);
+    expect(find.text(google), findsOneWidget);
+    expect(find.byType(TextField), findsNothing, reason: 'no email or password');
     expect(find.text('Нова співбесіда'), findsNothing);
     await app.dispose(tester);
   });
 
-  testWidgets('successful sign in opens home', (tester) async {
+  testWidgets('Google sign in opens home', (tester) async {
     final app = TestApp(signedIn: false);
     await app.pump(tester);
-    await fillForm(tester, 'alex@test.local', 'password123');
-    await app.tap(tester, find.text('Увійти'));
+    await app.tap(tester, find.text(google));
     expect(find.text('Нова співбесіда'), findsWidgets);
     expect(find.text('Вхід'), findsNothing);
     await app.dispose(tester);
   });
 
-  testWidgets('wrong password shows Ukrainian message', (tester) async {
+  testWidgets('no connection shows Ukrainian message', (tester) async {
     final app = TestApp(signedIn: false);
     await app.pump(tester);
-    app.auth.nextFailure = const AuthFailure(AuthFailureCode.invalidCredentials);
-    await fillForm(tester, 'alex@test.local', 'password123');
-    await app.tap(tester, find.text('Увійти'));
-    expect(find.text('Неправильна пошта або пароль'), findsOneWidget);
-
     app.auth.nextFailure = const AuthFailure(AuthFailureCode.network);
-    await app.tap(tester, find.text('Увійти'));
+    await app.tap(tester, find.text(google));
     expect(find.text("Немає з'єднання з інтернетом. Спробуй ще раз"),
         findsOneWidget);
     expect(find.text('Вхід'), findsOneWidget);
-    await app.dispose(tester);
-  });
-
-  testWidgets('email already in use on sign up', (tester) async {
-    final app = TestApp(signedIn: false);
-    await app.pump(tester);
-    app.auth.nextFailure = const AuthFailure(AuthFailureCode.emailInUse);
-    await fillForm(tester, 'alex@test.local', 'password123');
-    await app.tap(tester, find.text('Створити акаунт'));
-    expect(find.text('Акаунт з такою поштою вже є'), findsOneWidget);
-    await app.dispose(tester);
-  });
-
-  testWidgets('invalid email is rejected before calling server', (tester) async {
-    final app = TestApp(signedIn: false);
-    await app.pump(tester);
-    await fillForm(tester, 'abc', 'password123');
-    await app.tap(tester, find.text('Увійти'));
-    expect(find.text('Введи правильну пошту'), findsOneWidget);
-    expect(app.auth.calls, 0);
-
-    await fillForm(tester, 'alex@test.local', '123');
-    await app.tap(tester, find.text('Увійти'));
-    expect(find.text('Мінімум 8 символів'), findsOneWidget);
-    expect(app.auth.calls, 0);
     await app.dispose(tester);
   });
 
@@ -73,7 +41,7 @@ void main() {
     final app = TestApp(signedIn: false);
     await app.pump(tester);
     app.auth.googleCancels = true;
-    await app.tap(tester, find.text('Увійти через Google'));
+    await app.tap(tester, find.text(google));
     expect(app.auth.calls, 1);
     expect(find.text('Вхід'), findsOneWidget);
     expect(find.text('Щось пішло не так. Спробуй ще раз'), findsNothing);

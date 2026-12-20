@@ -33,12 +33,16 @@ class SyncController {
       do {
         _runAgain = false;
         final userId = _currentUserId();
-        if (userId == null) return false;
+        if (userId == null) {
+          debugPrint('Sync skipped: nobody is signed in');
+          return false;
+        }
         try {
           await _sync(userId);
           ok = true;
-        } catch (error) {
-          debugPrint('Sync failed: $error');
+          debugPrint('Sync done');
+        } catch (error, stack) {
+          debugPrint('Sync failed: $error\n$stack');
           ok = false;
         }
       } while (_runAgain);
