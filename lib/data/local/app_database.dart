@@ -5,8 +5,9 @@ import 'tables.dart';
 
 part 'app_database.g.dart';
 
-/// Local SQLite database: the app's source of truth, synced to Supabase later.
-@DriftDatabase(tables: [Interviews, InterviewTurns, Mistakes, VocabularyItems])
+/// Local SQLite database: the app's source of truth, synced to Supabase.
+@DriftDatabase(
+    tables: [Interviews, InterviewTurns, Mistakes, VocabularyItems, SyncState])
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
@@ -15,5 +16,39 @@ class AppDatabase extends _$AppDatabase {
       AppDatabase(driftDatabase(name: 'ai_english'));
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onUpgrade: (m, from, to) async {
+          if (from < 2) await m.createTable(syncState);
+        },
+      );
+
+  Future<String?> readSyncValue(String key) async {
+    final row = await (select(syncState)..where((s) => s.key.equals(key)))
+        .getSingleOrNull();
+    return row?.value;
+  }
+
+  Future<void> writeSyncValue(String key, String value) {
+    return into(syncState)
+        .insertOnConflictUpdate(SyncStateCompanion.insert(key: key, value: value));
+  }
+
+  /// Removes everything the signed-in user had on this phone, so another
+  /// account never sees or uploads it.
+  Future<void> clearUserData() {
+    return transaction(() async {
+      for (final TableInfo<Table, Object?> table in [
+        mistakes,
+        vocabularyItems,
+        interviewTurns,
+        interviews,
+        syncState,
+      ]) {
+        await delete(table).go();
+      }
+    });
+  }
 }
