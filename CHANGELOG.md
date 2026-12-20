@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented here.
 
+## [0.3.0] - 2026-12-20
+
+### Added
+- Sync with Supabase: unsent changes are uploaded and server changes are downloaded after sign-in, at start, when the network comes back, when the app returns to the screen, and on pull-to-refresh in History.
+- Conflict rule "the newer change wins", on the phone and on the server.
+- Server: `synced_at` (set by the server) for reliable downloads; older updates are skipped.
+- Local database schema version 2 (sync state), upgraded automatically.
+
+### Changed
+- If another account signs in on the same phone, the previous account's local data is removed.
+
 ## [0.2.0] - 2026-12-20
 
 ### Added
