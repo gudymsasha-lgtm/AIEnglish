@@ -1,0 +1,171 @@
+import { assertEquals } from "@std/assert";
+import { AiBlocked, type AiModel, AiQuotaExceeded } from "./ai_model.ts";
+import { type Backend, BackendError, createHandler } from "./handler.ts";
+import type { ChatMessage } from "./logic.ts";
+
+const id = "5e7c0000-0000-4000-8000-000000000001";
+
+class FakeBackend implements Backend {
+  calls: string[] = [];
+  beginError: string | null = null;
+  countError: string | null = null;
+  remaining = 2;
+  title: string | null = "Flutter developer";
+
+  beginInterview(interviewId: string): Promise<number> {
+    this.calls.push(`begin:${interviewId}`);
+    if (this.beginError) return Promise.reject(new BackendError(this.beginError));
+    return Promise.resolve(this.remaining);
+  }
+  countAiCall(interviewId: string): Promise<void> {
+    this.calls.push(`count:${interviewId}`);
+    if (this.countError) return Promise.reject(new BackendError(this.countError));
+    return Promise.resolve();
+  }
+  positionTitleEn(positionId: string): Promise<string | null> {
+    this.calls.push(`position:${positionId}`);
+    return Promise.resolve(this.title);
+  }
+}
+
+class FakeModel implements AiModel {
+  reply: string | Error = '{"mistakes": [], "next_question": "Tell me about yourself."}';
+  lastSystem = "";
+  lastMessages: ChatMessage[] = [];
+  generateJson(system: string, messages: ChatMessage[]): Promise<string> {
+    this.lastSystem = system;
+    this.lastMessages = messages;
+    return this.reply instanceof Error ? Promise.reject(this.reply) : Promise.resolve(this.reply);
+  }
+}
+
+function setup() {
+  const backend = new FakeBackend();
+  const model = new FakeModel();
+  const seenAuth: string[] = [];
+  const handler = createHandler((auth) => {
+    seenAuth.push(auth);
+    return backend;
+  }, model);
+  return { backend, model, handler, seenAuth };
+}
+
+function post(body: unknown, auth: string | null = "Bearer user-token"): Request {
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (auth) headers.Authorization = auth;
+  return new Request("http://localhost/interview", {
+    method: "POST",
+    headers,
+    body: typeof body === "string" ? body : JSON.stringify(body),
+  });
+}
+
+const start = { action: "start", interviewId: id, positionId: "flutter_dev", level: "B1" };
+const next = {
+  action: "next",
+  interviewId: id,
+  positionId: "flutter_dev",
+  level: "B1",
+  turns: [{ question: "Tell me about yourself.", answer: "I am work as developer since 3 years." }],
+};
+
+Deno.test("start: counts the interview, then asks the first question", async () => {
+  const { backend, model, handler, seenAuth } = setup();
+  const res = await handler(post(start));
+  assertEquals(res.status, 200);
+  assertEquals(await res.json(), { question: "Tell me about yourself.", remainingToday: 2 });
+  assertEquals(backend.calls, [`begin:${id}`, `count:${id}`, "position:flutter_dev"]);
+  assertEquals(seenAuth, ["Bearer user-token"]);
+  assertEquals(model.lastMessages.length, 1);
+});
+
+Deno.test("next: returns mistakes and the next question", async () => {
+  const { backend, model, handler } = setup();
+  model.reply = JSON.stringify({
+    mistakes: [{ original: "I am work", corrected: "I work", explanation: "Зайве am." }],
+    next_question: "Why Flutter?",
+  });
+  const res = await handler(post(next));
+  assertEquals(res.status, 200);
+  assertEquals(await res.json(), {
+    mistakes: [{ original: "I am work", corrected: "I work", explanation: "Зайве am." }],
+    nextQuestion: "Why Flutter?",
+    done: false,
+  });
+  assertEquals(backend.calls, [`count:${id}`, "position:flutter_dev"]);
+});
+
+Deno.test("no Authorization header is 401 and touches nothing", async () => {
+  const { backend, handler } = setup();
+  const res = await handler(post(start, null));
+  assertEquals(res.status, 401);
+  assertEquals(backend.calls, []);
+});
+
+Deno.test("only POST is allowed", async () => {
+  const { handler } = setup();
+  const res = await handler(new Request("http://localhost/interview", { method: "GET" }));
+  assertEquals(res.status, 405);
+});
+
+Deno.test("bad JSON or bad fields are 400 bad_request", async () => {
+  const { backend, handler } = setup();
+  for (const body of ["{not json", { ...start, level: "Z9" }]) {
+    const res = await handler(post(body));
+    assertEquals(res.status, 400);
+    assertEquals(await res.json(), { error: "bad_request" });
+  }
+  assertEquals(backend.calls, []);
+});
+
+Deno.test("unknown position is 400 and the model is not called", async () => {
+  const { backend, model, handler } = setup();
+  backend.title = null;
+  const res = await handler(post(start));
+  assertEquals(res.status, 400);
+  assertEquals(model.lastMessages, []);
+});
+
+Deno.test("daily limit is 429 and the model is not called", async () => {
+  const { backend, model, handler } = setup();
+  backend.beginError = "daily_limit_reached";
+  const res = await handler(post(start));
+  assertEquals(res.status, 429);
+  assertEquals(await res.json(), { error: "daily_limit_reached" });
+  assertEquals(model.lastMessages, []);
+});
+
+Deno.test("quota refusals map to their status codes", async () => {
+  const cases: [string, "begin" | "count", number, string][] = [
+    ["not_started", "count", 409, "not_started"],
+    ["too_many_calls", "count", 409, "too_many_calls"],
+    ["not_your_interview", "begin", 409, "not_allowed"],
+    ["not_signed_in", "begin", 401, "unauthorized"],
+    ["something else", "begin", 500, "server_error"],
+  ];
+  for (const [code, where, status, error] of cases) {
+    const { backend, handler } = setup();
+    if (where === "begin") backend.beginError = code;
+    else backend.countError = code;
+    const res = await handler(post(where === "begin" ? start : next));
+    assertEquals(res.status, status, code);
+    assertEquals(await res.json(), { error }, code);
+  }
+});
+
+Deno.test("model trouble is 502 ai_unavailable", async () => {
+  const failures: (string | Error)[] = [
+    "not json at all",
+    '{"mistakes": [], "next_question": null}', // ends after 1 question
+    new AiBlocked("safety"),
+    new AiQuotaExceeded("429"),
+    new Error("network down"),
+  ];
+  for (const reply of failures) {
+    const { model, handler } = setup();
+    model.reply = reply;
+    const res = await handler(post(next));
+    assertEquals(res.status, 502, String(reply));
+    assertEquals(await res.json(), { error: "ai_unavailable" });
+  }
+});

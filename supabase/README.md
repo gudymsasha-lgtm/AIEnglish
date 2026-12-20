@@ -40,6 +40,28 @@ The Supabase security advisor warns that signed-in users can call these two
 SECURITY DEFINER functions. That is intended: the Edge Function calls them with the
 user's own token, and a user calling them directly can only use up their own limit.
 
+## Edge Function `interview`
+
+The AI interviewer lives in `supabase/functions/interview/`. The app never talks to the AI
+directly and holds no AI key.
+
+- `logic.ts`: request checks, prompt, JSON schema, reading the model's answer (no network).
+- `handler.ts`: HTTP layer and error codes; gets the database and the model from outside.
+- `ai_model.ts`: the `AiModel` interface. The provider is a swappable part.
+- `gemini_model.ts`: Google Gemini (free tier, model `gemini-3.8-flash` by default).
+- `index.ts`: wires it together; uses the database with the caller's own token.
+
+Secrets (Dashboard → Edge Functions → Secrets): `GEMINI_API_KEY` (required) and
+`GEMINI_MODEL` (optional, to change the model without code). JWT verification stays on.
+
+Tests: `cd supabase/functions/interview; deno test` (CI runs them too).
+
+Free tier note: Google may use free-tier prompts to improve its products, and the free
+limits are shared by all users of the project. Before the app is published for other
+people, decide on a paid tier or another provider, or describe this in the privacy policy.
+
+To switch provider: add a file with another `AiModel` and use it in `index.ts`.
+
 ## Sign-in
 
 Google only (decided 2026-12-20). In the dashboard: Authentication → Sign In / Providers →
