@@ -28,6 +28,11 @@ Note: this project does not grant table privileges to `anon` / `authenticated`
 automatically. Every new table needs an explicit `grant` in its migration,
 otherwise the app gets "permission denied" even when RLS would allow the row.
 
+## Sign-in
+
+Google only (decided 2026-12-20). In the dashboard: Authentication → Sign In / Providers →
+Google on, Email off. The app has no email or password screen.
+
 ## Checks
 
 `supabase/tests/rls_check.sql` checks Row Level Security: one user cannot see or

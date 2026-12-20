@@ -13,6 +13,9 @@ All notable changes to this project are documented here.
 ### Changed
 - If another account signs in on the same phone, the previous account's local data is removed.
 
+### Removed
+- Email and password sign-in: Google is the only way to sign in.
+
 ## [0.2.0] - 2026-12-20
 
 ### Added

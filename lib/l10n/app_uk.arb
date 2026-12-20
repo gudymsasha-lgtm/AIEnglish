@@ -7,18 +7,9 @@
   "historyEmpty": "Тут з'являться твої співбесіди",
   "practiceEmpty": "Помилок для повторення поки немає",
   "loginTitle": "Вхід",
-  "emailLabel": "Пошта",
-  "passwordLabel": "Пароль",
-  "signInButton": "Увійти",
-  "signUpButton": "Створити акаунт",
   "googleButton": "Увійти через Google",
   "signOutButton": "Вийти",
-  "errorInvalidCredentials": "Неправильна пошта або пароль",
-  "errorEmailInUse": "Акаунт з такою поштою вже є",
-  "errorWeakPassword": "Пароль занадто простий: мінімум 8 символів",
   "errorNetwork": "Немає з'єднання з інтернетом. Спробуй ще раз",
   "errorUnknown": "Щось пішло не так. Спробуй ще раз",
-  "errorEmailInvalid": "Введи правильну пошту",
-  "errorPasswordShort": "Мінімум 8 символів",
   "syncFailed": "Не вдалося синхронізувати. Спробуємо пізніше"
 }
