@@ -11,7 +11,7 @@ Apply a migration with the Supabase CLI (`supabase db push`) or, as done so far,
 through the Supabase MCP `apply_migration` tool using the same SQL and name.
 
 Applied so far: `initial_schema`, `seed_positions`, `table_grants` (2026-12-19),
-`sync_cursor` (2026-12-20).
+`sync_cursor`, `sync_keep_newest` (2026-12-20).
 
 ## Sync cursor
 
@@ -20,6 +20,9 @@ of the row arrived. A trigger sets it on every insert and update and overwrites 
 value the app sends. The app pulls "my rows with `synced_at` after my cursor", so a
 change uploaded late from another device is never skipped (its `updated_at` comes
 from that phone's clock and may be old).
+
+Conflicts: the newer `updated_at` wins. A trigger skips an update whose
+`updated_at` is older than the stored one; the phone pulls the newer row next time.
 
 Note: this project does not grant table privileges to `anon` / `authenticated`
 automatically. Every new table needs an explicit `grant` in its migration,
