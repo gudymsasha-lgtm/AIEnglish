@@ -41,6 +41,16 @@ class Mistakes extends Table with SyncColumns {
   BoolColumn get learned => boolean().withDefault(const Constant(false))();
 }
 
+/// Small key/value store for sync: `owner_user_id` (whose data is on this
+/// phone) and `cursor:<server table>` (latest server `synced_at` pulled, ISO UTC).
+class SyncState extends Table {
+  TextColumn get key => text()();
+  TextColumn get value => text()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {key};
+}
+
 /// A new word to learn.
 class VocabularyItems extends Table with SyncColumns {
   TextColumn get interviewId => text().nullable()();
