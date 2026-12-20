@@ -7,7 +7,7 @@
 // Errors: 400 bad_request, 401 unauthorized, 405, 409 not_started | too_many_calls |
 // not_allowed, 429 daily_limit_reached, 502 ai_unavailable, 500 server_error.
 
-import { type AiModel, AiQuotaExceeded } from "./ai_model.ts";
+import type { AiModel } from "./ai_model.ts";
 import {
   BadModelOutput,
   BadRequest,
@@ -25,7 +25,7 @@ export interface Backend {
   beginInterview(interviewId: string): Promise<number>;
   /** `count_ai_call`. */
   countAiCall(interviewId: string): Promise<void>;
-  /** `refund_ai_call`: gives back a call the AI could not serve (rate limit). */
+  /** `refund_ai_call`: gives back a call the AI service could not serve. */
   refundAiCall(interviewId: string): Promise<void>;
   /** English title of the position, or null if there is no such position. */
   positionTitleEn(positionId: string): Promise<string | null>;
@@ -105,8 +105,9 @@ export function createHandler(
     } catch (error) {
       const kind = error instanceof BadModelOutput ? "bad output" : "model error";
       console.error(`interview: ${kind}`, error);
-      if (error instanceof AiQuotaExceeded) {
-        // The AI was only busy: this attempt should not count against the interview.
+      if (!(error instanceof BadModelOutput)) {
+        // The AI service failed (busy, billing, outage): this attempt should not count
+        // against the interview. A wrong answer from the model still counts.
         await backend.refundAiCall(request.interviewId).catch((e) => console.error("interview: refund failed", e));
       }
       return json(502, { error: "ai_unavailable" });
