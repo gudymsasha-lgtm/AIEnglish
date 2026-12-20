@@ -114,6 +114,15 @@ class InterviewRepository {
         .getSingleOrNull();
   }
 
+  /// Like [findUnfinished], but updates whenever interviews change.
+  Stream<Interview?> watchUnfinished() {
+    return (_db.select(_db.interviews)
+          ..where((i) => i.status.equals('inProgress'))
+          ..orderBy([(i) => OrderingTerm.desc(i.startedAt)])
+          ..limit(1))
+        .watchSingleOrNull();
+  }
+
   Future<List<InterviewTurn>> turnsOf(String interviewId) {
     return (_db.select(_db.interviewTurns)
           ..where((t) => t.interviewId.equals(interviewId))

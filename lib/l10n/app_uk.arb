@@ -11,5 +11,39 @@
   "signOutButton": "Вийти",
   "errorNetwork": "Немає з'єднання з інтернетом. Спробуй ще раз",
   "errorUnknown": "Щось пішло не так. Спробуй ще раз",
-  "syncFailed": "Не вдалося синхронізувати. Спробуємо пізніше"
+  "syncFailed": "Не вдалося синхронізувати. Спробуємо пізніше",
+  "positionLabel": "Посада",
+  "levelLabel": "Рівень англійської",
+  "todayLeft": "Сьогодні лишилось: {count} з {limit}",
+  "@todayLeft": {
+    "placeholders": {
+      "count": {"type": "int"},
+      "limit": {"type": "int"}
+    }
+  },
+  "startButton": "Почати",
+  "resumeTitle": "Незавершена співбесіда",
+  "resumeButton": "Продовжити",
+  "needInternet": "Потрібен інтернет, щоб почати співбесіду",
+  "retryButton": "Спробувати ще",
+  "interviewTitle": "Співбесіда",
+  "startingInterview": "Готую перше питання…",
+  "interviewerSpeaking": "Говорить інтерв'юер…",
+  "holdToTalk": "Тримай і говори",
+  "listening": "Слухаю…",
+  "checkingAnswer": "Перевіряю відповідь…",
+  "emptyAnswer": "Я нічого не почув. Тримай кнопку й говори",
+  "micUnavailable": "Немає доступу до мікрофона. Дозволь його в налаштуваннях телефону",
+  "dailyLimitReached": "На сьогодні все: {limit} з {limit}. Повертайся завтра",
+  "@dailyLimitReached": {
+    "placeholders": {
+      "limit": {"type": "int"}
+    }
+  },
+  "aiUnavailable": "Інтерв'юер зараз недоступний. Спробуй ще раз трохи пізніше",
+  "interviewNotAllowed": "Цю співбесіду не можна продовжити. Почни нову",
+  "interviewFinished": "Співбесіду завершено",
+  "toHistoryButton": "До історії",
+  "mistakeTooltip": "Є помилка: натисни, щоб побачити, як краще",
+  "betterWay": "Як краще"
 }
