@@ -189,6 +189,21 @@ Deno.test("the model may not end the interview before 6 questions", () => {
   assertThrows(() => interpretModelOutput('{"mistakes": [], "next_question": ""}', 5), BadModelOutput);
 });
 
+Deno.test("an over-long question from the model is rejected", () => {
+  const long = "Why? ".repeat(300);
+  assertThrows(
+    () => interpretModelOutput(JSON.stringify({ mistakes: [], next_question: long }), 2),
+    BadModelOutput,
+  );
+  assertThrows(() => interpretStartOutput(JSON.stringify({ mistakes: [], next_question: long })), BadModelOutput);
+});
+
+Deno.test("at most 5 mistakes per answer are kept", () => {
+  const mistakes = Array.from({ length: 9 }, (_, i) => ({ original: `w${i}`, corrected: `r${i}`, explanation: "e" }));
+  const out = interpretModelOutput(JSON.stringify({ mistakes, next_question: "Q?" }), 1);
+  assertEquals(out.mistakes.length, 5);
+});
+
 Deno.test("interpretModelOutput rejects broken output", () => {
   const broken = [
     "",

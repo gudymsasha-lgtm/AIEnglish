@@ -41,7 +41,8 @@ class DeviceSpeechRecognizer implements SpeechRecognizer {
         partialResults: true,
         cancelOnError: true,
         listenFor: const Duration(minutes: 2),
-        pauseFor: const Duration(seconds: 10),
+        // Long enough for a thinking pause while the mic is held.
+        pauseFor: const Duration(seconds: 30),
       ),
     );
   }

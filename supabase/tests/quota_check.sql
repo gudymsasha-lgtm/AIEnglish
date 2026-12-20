@@ -67,6 +67,24 @@ select pg_temp.expect_error(
   $$select public.count_ai_call('00000000-0000-0000-0000-0000000000a1')$$,
   'too_many_calls');
 
+-- A refunded call (AI was busy) can be used again, once.
+select public.refund_ai_call('00000000-0000-0000-0000-0000000000a1');
+select public.count_ai_call('00000000-0000-0000-0000-0000000000a1');
+select pg_temp.expect_error(
+  $$select public.count_ai_call('00000000-0000-0000-0000-0000000000a1')$$,
+  'too_many_calls');
+-- Never below zero.
+do $$
+begin
+  for i in 1..15 loop
+    perform public.refund_ai_call('00000000-0000-0000-0000-0000000000a2');
+  end loop;
+  if (select ai_calls from public.interview_starts
+      where interview_id = '00000000-0000-0000-0000-0000000000a2') <> 0 then
+    raise exception 'quota: ai_calls must not go below zero';
+  end if;
+end $$;
+
 -- The phone cannot write the bookkeeping tables directly.
 select pg_temp.expect_error(
   $$update public.interview_starts set ai_calls = 0$$,
@@ -85,6 +103,9 @@ end $$;
 
 select pg_temp.expect_error(
   $$select public.count_ai_call('00000000-0000-0000-0000-0000000000a2')$$,
+  'not_started');
+select pg_temp.expect_error(
+  $$select public.refund_ai_call('00000000-0000-0000-0000-0000000000a2')$$,
   'not_started');
 select pg_temp.expect_error(
   $$select public.begin_interview('00000000-0000-0000-0000-0000000000a2')$$,

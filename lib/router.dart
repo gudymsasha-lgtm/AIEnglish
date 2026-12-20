@@ -39,7 +39,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           final id = state.pathParameters['id']!;
           final query = state.uri.queryParameters;
           return id == 'new'
-              ? InterviewScreen.start(positionId: query['position'] ?? '', level: query['level'] ?? 'B1')
+              ? InterviewScreen.start(
+                  positionId: query['position'] ?? '',
+                  level: const {'A2', 'B1', 'B2', 'C1'}.contains(query['level']) ? query['level']! : 'B1',
+                )
               : InterviewScreen.resume(resumeId: id);
         },
       ),
