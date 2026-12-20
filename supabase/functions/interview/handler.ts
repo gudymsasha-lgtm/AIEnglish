@@ -83,7 +83,11 @@ export function createHandler(
       if (request.action === "start") remainingToday = await backend.beginInterview(request.interviewId);
       await backend.countAiCall(request.interviewId);
     } catch (error) {
-      const mapped = error instanceof BackendError ? BACKEND_ERRORS[error.code] : undefined;
+      // Without a user session (only the public key) the database refuses outright.
+      const code = error instanceof BackendError && error.code.startsWith("permission denied")
+        ? "not_signed_in"
+        : error instanceof BackendError ? error.code : "";
+      const mapped = BACKEND_ERRORS[code];
       if (mapped) return json(mapped[0], { error: mapped[1] });
       console.error("interview: database error", error);
       return json(500, { error: "server_error" });

@@ -189,3 +189,10 @@ Deno.test("model trouble is 502 ai_unavailable", async () => {
     assertEquals(await res.json(), { error: "ai_unavailable" });
   }
 });
+
+Deno.test("a caller who is not signed in (database says permission denied) gets 401", async () => {
+  const { backend, handler } = setup();
+  backend.beginError = "permission denied for function begin_interview";
+  const res = await handler(post({ action: "start", interviewId: id, positionId: "flutter_dev", level: "B1" }));
+  assertEquals(res.status, 401);
+});
