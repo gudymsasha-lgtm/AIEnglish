@@ -55,6 +55,14 @@ class PracticeRepository {
     return id;
   }
 
+  /// Every mistake found during one interview.
+  Future<List<Mistake>> mistakesOf(String interviewId) {
+    return (_db.select(_db.mistakes)
+          ..where((m) => m.interviewId.equals(interviewId))
+          ..orderBy([(m) => OrderingTerm.asc(m.updatedAt)]))
+        .get();
+  }
+
   Stream<List<Mistake>> watchOpenMistakes() {
     return (_db.select(_db.mistakes)
           ..where((m) => m.learned.equals(false))

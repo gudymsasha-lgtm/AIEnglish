@@ -90,6 +90,21 @@ class InterviewRepository {
     ));
   }
 
+  /// Marks an interview as given up (for example, the daily limit was reached).
+  Future<void> abandonInterview(String interviewId) {
+    return (_db.update(_db.interviews)..where((i) => i.id.equals(interviewId)))
+        .write(InterviewsCompanion(
+      status: const Value('abandoned'),
+      updatedAt: Value(_now()),
+      isDirty: const Value(true),
+    ));
+  }
+
+  Future<Interview?> interviewById(String interviewId) {
+    return (_db.select(_db.interviews)..where((i) => i.id.equals(interviewId)))
+        .getSingleOrNull();
+  }
+
   /// The most recently started interview that was not finished, if any.
   Future<Interview?> findUnfinished() {
     return (_db.select(_db.interviews)
