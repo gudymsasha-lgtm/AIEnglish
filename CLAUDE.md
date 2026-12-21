@@ -12,7 +12,7 @@ AI-тренажер співбесід англійською на Flutter. Лю
 - Перша версія лише Android.
 - Riverpod, go_router, drift (SQLite).
 - Мова екранів — українська через gen-l10n (`lib/l10n/app_uk.arb`); рядки інтерфейсу не пишемо прямо в коді віджетів.
-- AI: Google Gemini (безкоштовний рівень, рішення Alex 2026-12-20; раніше планували Claude Sonnet 5.5), лише через Supabase Edge Function і за інтерфейсом, щоб модель можна було замінити. Ключ — тільки в секретах Supabase (`GEMINI_API_KEY`).
+- AI: Groq (безкоштовний план, модель `openai/gpt-oss-120b`; рішення Alex 2026-12-21, бо ключ Gemini видавав «prepayment credits are depleted»). Gemini лишився запасним у коді. Лише через Supabase Edge Function і за інтерфейсом `AiModel`, щоб провайдера можна було замінити. Ключ — тільки в секретах Supabase (`GROQ_API_KEY`; запасний `GEMINI_API_KEY`).
 - Новий окремий проєкт Supabase (не Джин). Зміни бази — лише файлами міграцій у `supabase/migrations/`.
 - Усі дати в базі — UTC. Кожен запис має UUID, `updatedAt`, `isDirty`.
 
