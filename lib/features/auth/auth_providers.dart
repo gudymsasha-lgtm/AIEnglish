@@ -9,6 +9,7 @@ import 'supabase_auth_repository.dart';
 final authRepositoryProvider = Provider<AuthRepository>(
   (ref) => SupabaseAuthRepository(
     Supabase.instance.client.auth,
+    Supabase.instance.client.functions,
     googleServerClientId: googleWebClientId,
   ),
 );

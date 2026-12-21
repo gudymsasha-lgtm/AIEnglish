@@ -69,6 +69,17 @@ people, decide on a paid tier or another provider, or describe this in the priva
 
 To switch provider: add a file with another `AiModel` and use it in `index.ts`.
 
+## Edge Function `delete-account`
+
+`supabase/functions/delete-account/` deletes the signed-in user (Google Play asks every app
+with sign-in for this). POST with the user's own token; the function finds the user from that
+token and deletes them with `SUPABASE_SERVICE_ROLE_KEY`, which Supabase gives every function
+by itself (it is not in the code or in git). All tables reference `auth.users` with
+`on delete cascade`, so the user's interviews, turns, mistakes, words and daily usage go too.
+Replies: 200 `{deleted: true}`, 401 (no token or not a signed-in user), 405, 500. JWT verification stays on.
+
+Tests: `cd supabase/functions/delete-account; deno test` (CI runs them too).
+
 ## Sign-in
 
 Google only (decided 2026-12-20). In the dashboard: Authentication → Sign In / Providers →

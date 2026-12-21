@@ -59,10 +59,10 @@ void main() {
     await app.dispose(tester);
   });
 
-  testWidgets('sign out button on home', (tester) async {
+  testWidgets('sign out from the menu on home', (tester) async {
     final app = TestApp();
     await app.pump(tester);
-    await app.tap(tester, find.byTooltip('Вийти'));
+    await app.openMenu(tester, 'Вийти');
     expect(find.text(google), findsOneWidget);
     await app.dispose(tester);
   });

@@ -32,4 +32,9 @@ abstract interface class AuthRepository {
   Future<void> signInWithGoogle();
 
   Future<void> signOut();
+
+  /// Deletes the account and everything stored for it on the server, then
+  /// signs out on this phone. Throws [AuthFailure] (e.g. no internet) and then
+  /// nothing is deleted.
+  Future<void> deleteAccount();
 }

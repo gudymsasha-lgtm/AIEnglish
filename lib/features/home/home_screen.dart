@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../data/local/database_provider.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../auth/auth_providers.dart';
 import '../auth/auth_repository.dart';
@@ -9,6 +10,8 @@ import '../interview/interview_providers.dart';
 import '../interview/positions_repository.dart';
 
 const _levels = ['A2', 'B1', 'B2', 'C1'];
+
+enum _MenuAction { signOut, deleteAccount }
 
 /// Start of a new interview: position, level, today's limit; or continue an
 /// unfinished one.
@@ -47,6 +50,45 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     ref.invalidate(remainingTodayProvider);
   }
 
+  Future<void> _signOut() async {
+    try {
+      await ref.read(authRepositoryProvider).signOut();
+    } on AuthFailure {
+      // Already signed out locally or offline: nothing to show.
+    }
+  }
+
+  Future<void> _deleteAccount() async {
+    final l10n = AppLocalizations.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.deleteAccount),
+        content: Text(l10n.deleteAccountQuestion),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l10n.cancel)),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l10n.deleteAccountConfirm),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final db = ref.read(appDatabaseProvider);
+    try {
+      await ref.read(authRepositoryProvider).deleteAccount();
+    } on AuthFailure catch (failure) {
+      messenger.showSnackBar(SnackBar(
+        content: Text(failure.code == AuthFailureCode.network ? l10n.errorNetwork : l10n.errorUnknown),
+      ));
+      return;
+    }
+    await db.clearUserData();
+  }
+
   void _reload() {
     ref.invalidate(positionsProvider);
     ref.invalidate(remainingTodayProvider);
@@ -63,16 +105,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       appBar: AppBar(
         title: Text(l10n.homeTitle),
         actions: [
-          IconButton(
-            tooltip: l10n.signOutButton,
-            icon: const Icon(Icons.logout),
-            onPressed: () async {
-              try {
-                await ref.read(authRepositoryProvider).signOut();
-              } on AuthFailure {
-                // Already signed out locally or offline: nothing to show.
-              }
+          PopupMenuButton<_MenuAction>(
+            tooltip: l10n.menuTooltip,
+            onSelected: (action) => switch (action) {
+              _MenuAction.signOut => _signOut(),
+              _MenuAction.deleteAccount => _deleteAccount(),
             },
+            itemBuilder: (context) => [
+              PopupMenuItem(
+                value: _MenuAction.signOut,
+                child: ListTile(leading: const Icon(Icons.logout), title: Text(l10n.signOutButton)),
+              ),
+              PopupMenuItem(
+                value: _MenuAction.deleteAccount,
+                child: ListTile(leading: const Icon(Icons.delete_forever), title: Text(l10n.deleteAccount)),
+              ),
+            ],
           ),
         ],
       ),
