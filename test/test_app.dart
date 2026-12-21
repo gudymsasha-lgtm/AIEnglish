@@ -97,10 +97,31 @@ class TestApp {
     await settle(tester);
   }
 
+  /// Taps and then lets an opening or closing menu or dialog finish its animation.
+  Future<void> tapAndWait(WidgetTester tester, Finder finder) async {
+    await tap(tester, finder);
+    await tester.pump(const Duration(milliseconds: 400));
+    await settle(tester);
+  }
+
+  /// Opens the menu on the start screen and picks [item].
+  Future<void> openMenu(WidgetTester tester, String item) async {
+    await tapAndWait(tester, find.byTooltip('Меню'));
+    await tapAndWait(tester, find.text(item));
+  }
+
   /// Unmount the app before closing the database, so no stream query is left
   /// waiting on a closed database.
   Future<void> dispose(WidgetTester tester) async {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.runAsync(db.close);
+  }
+
+  /// Opens the position list on the start screen and picks [title].
+  Future<void> pickPosition(WidgetTester tester, String title) async {
+    await tap(tester, find.byKey(const Key('position')));
+    await tester.pump(const Duration(milliseconds: 300)); // menu opens
+    await tap(tester, find.text(title).last);
+    await tester.pump(const Duration(milliseconds: 300)); // menu closes
   }
 }

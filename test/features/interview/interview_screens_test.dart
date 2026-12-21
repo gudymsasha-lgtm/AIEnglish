@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../test_app.dart';
 
 Future<void> startInterview(WidgetTester tester, TestApp app) async {
-  await app.tap(tester, find.text('Flutter-розробник'));
+  await app.pickPosition(tester, 'Flutter-розробник');
   await app.tap(tester, find.text('Почати'));
 }
 
@@ -23,9 +23,15 @@ void main() {
     final app = TestApp()..remainingToday = 2;
     await app.pump(tester);
 
-    expect(find.text('Flutter-розробник'), findsOneWidget);
-    expect(find.text('Офіціант'), findsOneWidget);
-    for (final level in ['A2', 'B1', 'B2', 'C1']) {
+    // Positions stay in a closed list until it is opened.
+    expect(find.text('Офіціант'), findsNothing);
+    await app.tap(tester, find.byKey(const Key('position')));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Flutter-розробник'), findsWidgets);
+    expect(find.text('Офіціант'), findsWidgets);
+    await app.tap(tester, find.text('Офіціант').last);
+    await tester.pump(const Duration(milliseconds: 300));
+    for (final level in ['A1', 'A2', 'B1', 'B2', 'C1']) {
       expect(find.text(level), findsOneWidget);
     }
     expect(find.text('Сьогодні лишилось: 2 з 3'), findsOneWidget);
@@ -39,7 +45,7 @@ void main() {
     FilledButton startButton() =>
         tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Почати'));
     expect(startButton().onPressed, isNull);
-    await app.tap(tester, find.text('Flutter-розробник'));
+    await app.pickPosition(tester, 'Flutter-розробник');
     expect(startButton().onPressed, isNull, reason: '0 of 3 left');
     await app.dispose(tester);
   });
@@ -51,7 +57,8 @@ void main() {
     expect(find.text('Потрібен інтернет, щоб почати співбесіду'), findsOneWidget);
     app.serverListsFail = false;
     await app.tap(tester, find.text('Спробувати ще'));
-    expect(find.text('Flutter-розробник'), findsOneWidget);
+    expect(find.byKey(const Key('position')), findsOneWidget);
+    expect(find.text('Потрібен інтернет, щоб почати співбесіду'), findsNothing);
     await app.dispose(tester);
   });
 

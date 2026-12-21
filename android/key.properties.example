@@ -1,0 +1,6 @@
+# Copy to android/key.properties (that file is in .gitignore) and fill in.
+# Never commit key.properties or the .jks file, and never send the passwords to anyone.
+storeFile=C:/Users/<you>/keys/aienglish-upload.jks
+storePassword=
+keyAlias=upload
+keyPassword=

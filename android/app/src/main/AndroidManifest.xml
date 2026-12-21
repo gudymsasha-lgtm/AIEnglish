@@ -4,7 +4,7 @@
     <!-- Spoken answers (speech_to_text). -->
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <application
-        android:label="ai_english"
+        android:label="AIEnglish"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

@@ -13,7 +13,10 @@ AuthFailureCode mapAuthError(Object error) {
         ? AuthFailureCode.cancelled
         : AuthFailureCode.unknown;
   }
-  if (error is AuthRetryableFetchException || error is SocketException) {
+  if (error is AuthRetryableFetchException ||
+      error is FunctionsFetchException ||
+      error is SocketException ||
+      error is TimeoutException) {
     return AuthFailureCode.network;
   }
   return AuthFailureCode.unknown;
@@ -21,9 +24,10 @@ AuthFailureCode mapAuthError(Object error) {
 
 /// [AuthRepository] backed by Supabase Auth; Google via native Android sign-in.
 class SupabaseAuthRepository implements AuthRepository {
-  SupabaseAuthRepository(this._auth, {required this.googleServerClientId});
+  SupabaseAuthRepository(this._auth, this._functions, {required this.googleServerClientId});
 
   final GoTrueClient _auth;
+  final FunctionsClient _functions;
 
   /// Google OAuth "Web application" client id.
   final String? googleServerClientId;
@@ -70,6 +74,16 @@ class SupabaseAuthRepository implements AuthRepository {
   @override
   Future<void> signOut() => _guard(() async {
         await _auth.signOut();
+        if (_googleReady) await GoogleSignIn.instance.signOut();
+      });
+
+  @override
+  Future<void> deleteAccount() => _guard(() async {
+        await _functions
+            .invoke('delete-account', method: HttpMethod.post)
+            .timeout(const Duration(seconds: 30));
+        // The user no longer exists on the server: forget the session here only.
+        await _auth.signOut(scope: SignOutScope.local);
         if (_googleReady) await GoogleSignIn.instance.signOut();
       });
 }

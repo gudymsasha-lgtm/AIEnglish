@@ -2,6 +2,24 @@
 
 All notable changes to this project are documented here.
 
+## [0.8.0] - 2026-12-21
+
+### Added
+- Delete account: start screen → menu (⋮) → "Видалити акаунт", with a confirmation. Deletes the account and all its data on the server (new Edge Function `delete-account`) and on the phone. Without internet nothing is deleted and the app says so.
+- App name "AIEnglish" and a launcher icon (speech bubble on indigo, adaptive icon on Android 8+). `tool/make_icon.dart` draws it; `docs/play/icon-512.png` is the store icon.
+- Release signing with your own upload key from `android/key.properties` (not in git); see README "Release build".
+- Drafts for Google Play: privacy policy (Ukrainian and English) and store listing with Data safety answers in `docs/play/`.
+
+- Level A1 (beginner) next to A2, B1, B2, C1; the interviewer asks the simplest questions. Server: migration `level_a1`.
+
+### Changed
+- Login screen: no title bar; the app name, a short tagline and the standard white "Sign in with Google" button with the Google logo.
+- Start screen: the position is chosen from a drop-down list instead of a block of chips.
+- Sign out moved into the start screen menu (⋮), next to "Видалити акаунт".
+
+### Fixed
+- "Сьогодні лишилось" refreshes when you come back to the app, so it is right after midnight (UTC) without restarting.
+
 ## [0.7.0] - 2026-12-21
 
 ### Added

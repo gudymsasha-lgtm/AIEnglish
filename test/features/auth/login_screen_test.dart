@@ -10,8 +10,9 @@ void main() {
   testWidgets('no user opens login screen with Google only', (tester) async {
     final app = TestApp(signedIn: false);
     await app.pump(tester);
-    expect(find.text('Вхід'), findsOneWidget);
+    expect(find.text('Вхід'), findsNothing, reason: 'no title bar on the login screen');
     expect(find.text(google), findsOneWidget);
+    expect(find.byKey(const Key('google-logo')), findsOneWidget);
     expect(find.byType(TextField), findsNothing, reason: 'no email or password');
     expect(find.text('Нова співбесіда'), findsNothing);
     await app.dispose(tester);
@@ -22,7 +23,7 @@ void main() {
     await app.pump(tester);
     await app.tap(tester, find.text(google));
     expect(find.text('Нова співбесіда'), findsWidgets);
-    expect(find.text('Вхід'), findsNothing);
+    expect(find.text(google), findsNothing);
     await app.dispose(tester);
   });
 
@@ -33,7 +34,7 @@ void main() {
     await app.tap(tester, find.text(google));
     expect(find.text("Немає з'єднання з інтернетом. Спробуй ще раз"),
         findsOneWidget);
-    expect(find.text('Вхід'), findsOneWidget);
+    expect(find.text(google), findsOneWidget);
     await app.dispose(tester);
   });
 
@@ -43,7 +44,7 @@ void main() {
     app.auth.googleCancels = true;
     await app.tap(tester, find.text(google));
     expect(app.auth.calls, 1);
-    expect(find.text('Вхід'), findsOneWidget);
+    expect(find.text(google), findsOneWidget);
     expect(find.text('Щось пішло не так. Спробуй ще раз'), findsNothing);
     await app.dispose(tester);
   });
@@ -54,15 +55,15 @@ void main() {
     await app.tap(tester, find.text('Повторення'));
     await app.auth.signOut();
     await app.settle(tester);
-    expect(find.text('Вхід'), findsOneWidget);
+    expect(find.text(google), findsOneWidget);
     await app.dispose(tester);
   });
 
-  testWidgets('sign out button on home', (tester) async {
+  testWidgets('sign out from the menu on home', (tester) async {
     final app = TestApp();
     await app.pump(tester);
-    await app.tap(tester, find.byTooltip('Вийти'));
-    expect(find.text('Вхід'), findsOneWidget);
+    await app.openMenu(tester, 'Вийти');
+    expect(find.text(google), findsOneWidget);
     await app.dispose(tester);
   });
 }

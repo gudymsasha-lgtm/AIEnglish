@@ -13,7 +13,7 @@ mixin SyncColumns on Table {
 
 /// One interview. [status] is `inProgress`, `finished` or `abandoned`
 /// (a new interview was started before this one was finished);
-/// [level] is `A2`, `B1`, `B2` or `C1`.
+/// [level] is `A1`, `A2`, `B1`, `B2` or `C1`.
 class Interviews extends Table with SyncColumns {
   TextColumn get positionId => text()();
   TextColumn get level => text()();
