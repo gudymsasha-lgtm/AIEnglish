@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here.
 
+## [0.6.0] - 2026-12-21
+
+### Added
+- "Повторення" shows one card at a time: first your phrase with a mistake (try to say it correctly), then "Показати відповідь" reveals the better phrase and the explanation.
+- "Знаю" removes the card (with "Скасувати" to undo a mistaken tap); "Ще повторю" moves it to the end of the queue.
+- A "Слова" section with the same cards for new words (word → translation and example). Words will come from the interview summary in a later version.
+- Works without internet; "learned" marks sync to the server like any other change.
+
 ## [0.5.0] - 2026-12-21
 
 ### Added

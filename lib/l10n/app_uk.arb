@@ -53,5 +53,22 @@
     }
   },
   "historyNoMistakes": "Без помилок",
-  "interviewNotFound": "Співбесіду не знайдено"
+  "interviewNotFound": "Співбесіду не знайдено",
+  "practiceMistakes": "Помилки",
+  "practiceWords": "Слова",
+  "practiceTryFirst": "Спробуй сказати це правильно",
+  "practiceShowAnswer": "Показати відповідь",
+  "practiceKnow": "Знаю",
+  "practiceAgain": "Ще повторю",
+  "practiceCounter": "{current} з {total}",
+  "@practiceCounter": {
+    "placeholders": {
+      "current": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+  "practiceLearned": "Позначено як вивчене",
+  "practiceUndo": "Скасувати",
+  "practiceWordHint": "Що це означає?",
+  "practiceWordsEmpty": "Нові слова з'являться після підсумку співбесіди"
 }
