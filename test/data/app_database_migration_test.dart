@@ -48,6 +48,25 @@ void main() {
     expect(interview.id, 'i1');
   });
 
+  test('upgrades a version 2 database: position titles table exists and old data stays', () async {
+    final db = AppDatabase(NativeDatabase.memory(setup: (raw) {
+      for (final sql in _v1Tables) {
+        raw.execute(sql);
+      }
+      raw.execute('CREATE TABLE sync_state (key TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY (key))');
+      raw.execute("INSERT INTO interviews (id, updated_at, position_id, level, "
+          "status, started_at) VALUES ('i1', '2026-12-19T10:00:00.000Z', "
+          "'flutter_dev', 'B1', 'finished', '2026-12-19T09:00:00.000Z')");
+      raw.execute('PRAGMA user_version = 2');
+    }));
+    addTearDown(db.close);
+
+    await db.into(db.positionTitles).insert(
+        PositionTitlesCompanion.insert(id: 'qa', titleUk: 'Тестувальник', titleEn: 'QA'));
+    expect((await db.select(db.positionTitles).getSingle()).titleUk, 'Тестувальник');
+    expect((await db.select(db.interviews).getSingle()).id, 'i1');
+  });
+
   group('sync state', () {
     late AppDatabase db;
     setUp(() => db = AppDatabase(NativeDatabase.memory()));

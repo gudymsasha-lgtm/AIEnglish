@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -16,9 +17,16 @@ final positionsRepositoryProvider = Provider<PositionsRepository>(
 );
 
 /// Positions for the start screen. Refresh with `ref.invalidate`.
-final positionsProvider = FutureProvider<List<Position>>(
-  (ref) => ref.watch(positionsRepositoryProvider).fetch(),
-);
+/// Also keeps their names on the phone for the offline history.
+final positionsProvider = FutureProvider<List<Position>>((ref) async {
+  final positions = await ref.watch(positionsRepositoryProvider).fetch();
+  try {
+    await ref.read(positionTitlesRepositoryProvider).saveAll(positions);
+  } catch (error) {
+    debugPrint('Saving position titles failed: $error');
+  }
+  return positions;
+});
 
 /// The interview that was started but not finished, if any (local, works offline).
 final unfinishedInterviewProvider = StreamProvider<Interview?>(
