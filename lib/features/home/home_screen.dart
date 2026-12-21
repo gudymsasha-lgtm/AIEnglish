@@ -23,6 +23,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   String? _positionId;
   String _level = 'B1';
 
+  /// The count is per UTC day: when the app comes back (maybe on a new day),
+  /// ask the server again.
+  late final AppLifecycleListener _lifecycle = AppLifecycleListener(
+    onResume: () => ref.invalidate(remainingTodayProvider),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle; // start listening
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
   Future<void> _openInterview(String location) async {
     await context.push(location);
     // The interview may have used up a start or hit the limit.
