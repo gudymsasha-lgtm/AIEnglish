@@ -3,7 +3,8 @@
 //
 // POST, with the user's own token in Authorization.
 //   start → 200 {question, remainingToday}
-//   next  → 200 {mistakes, nextQuestion, done}
+//   next    → 200 {mistakes, nextQuestion, done}
+//   summary → 200 {score, feedback, words}
 // Errors: 400 bad_request, 401 unauthorized, 405, 409 not_started | too_many_calls |
 // not_allowed, 429 daily_limit_reached, 502 ai_unavailable, 500 server_error.
 
@@ -12,11 +13,15 @@ import {
   BadModelOutput,
   BadRequest,
   buildMessages,
+  buildSummaryMessages,
+  buildSummaryPrompt,
   buildSystemPrompt,
   interpretModelOutput,
   interpretStartOutput,
+  interpretSummaryOutput,
   outputSchema,
   parseRequest,
+  summarySchema,
 } from "./logic.ts";
 
 /** What the handler needs from the database, acting as the signed-in user. */
@@ -93,6 +98,14 @@ export function createHandler(
       return json(500, { error: "server_error" });
     }
     try {
+      if (request.action === "summary") {
+        const text = await model.generateJson(
+          buildSummaryPrompt(title, request.level),
+          buildSummaryMessages(request),
+          summarySchema,
+        );
+        return json(200, interpretSummaryOutput(text));
+      }
       const text = await model.generateJson(
         buildSystemPrompt(title, request.level),
         buildMessages(request),

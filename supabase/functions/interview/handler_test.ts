@@ -1,7 +1,7 @@
 import { assertEquals } from "@std/assert";
 import { AiBlocked, type AiModel, AiQuotaExceeded } from "./ai_model.ts";
 import { type Backend, BackendError, createHandler } from "./handler.ts";
-import type { ChatMessage } from "./logic.ts";
+import { type ChatMessage, summarySchema } from "./logic.ts";
 
 const id = "5e7c0000-0000-4000-8000-000000000001";
 
@@ -36,9 +36,11 @@ class FakeModel implements AiModel {
   reply: string | Error = '{"mistakes": [], "next_question": "Tell me about yourself."}';
   lastSystem = "";
   lastMessages: ChatMessage[] = [];
-  generateJson(system: string, messages: ChatMessage[]): Promise<string> {
+  lastSchema: object = {};
+  generateJson(system: string, messages: ChatMessage[], schema: object): Promise<string> {
     this.lastSystem = system;
     this.lastMessages = messages;
+    this.lastSchema = schema;
     return this.reply instanceof Error ? Promise.reject(this.reply) : Promise.resolve(this.reply);
   }
 }
@@ -203,4 +205,35 @@ Deno.test("any AI provider failure (e.g. billing 402) gives the AI call back", a
   const res = await handler(post({ action: "start", interviewId: id, positionId: "flutter_dev", level: "B1" }));
   assertEquals(res.status, 502);
   assertEquals(backend.calls.includes(`refund:${id}`), true);
+});
+
+const summary = { ...next, action: "summary" };
+const summaryReply = JSON.stringify({
+  score: 7,
+  feedback: "Добре розповідаєш про досвід. Попрацюй над часами.",
+  words: [{ word: "deadline", translation: "термін", example: "I always meet deadlines." }],
+});
+
+Deno.test("summary returns 200 with the summary and counts one AI call", async () => {
+  const { backend, model, handler } = setup();
+  model.reply = summaryReply;
+  const res = await handler(post(summary));
+  assertEquals(res.status, 200);
+  assertEquals(await res.json(), JSON.parse(summaryReply));
+  assertEquals(backend.calls, ["position:flutter_dev", `count:${id}`]);
+});
+
+Deno.test("summary uses the summary schema", async () => {
+  const { model, handler } = setup();
+  model.reply = summaryReply;
+  await handler(post(summary));
+  assertEquals(model.lastSchema, summarySchema);
+});
+
+Deno.test("summary with a failing model refunds the call and returns 502", async () => {
+  const { backend, model, handler } = setup();
+  model.reply = new AiQuotaExceeded("busy");
+  const res = await handler(post(summary));
+  assertEquals(res.status, 502);
+  assertEquals(backend.calls.at(-1), `refund:${id}`);
 });
