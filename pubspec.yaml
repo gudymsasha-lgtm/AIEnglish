@@ -47,6 +47,7 @@ dependencies:
   connectivity_plus: ^7.3.2
   speech_to_text: ^7.5.0
   flutter_tts: ^4.2.5
+  flutter_svg: ^2.6.0
 
 dev_dependencies:
   flutter_test:
@@ -73,6 +74,8 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+  assets:
+    - assets/images/google_g.svg
 
   # To add assets to your application, add an assets section, like this:
   # assets:

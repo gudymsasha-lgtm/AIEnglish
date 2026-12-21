@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../l10n/gen/app_localizations.dart';
 import 'auth_providers.dart';
@@ -41,35 +42,67 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.loginTitle)),
       body: SafeArea(
         child: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                Text(l10n.appTitle, style: theme.textTheme.displaySmall),
+                const SizedBox(height: 8),
+                Text(l10n.loginTagline, textAlign: TextAlign.center, style: theme.textTheme.bodyLarge),
+                const SizedBox(height: 48),
                 if (_failure != null)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 12),
                     child: Text(
                       _message(l10n, _failure!),
                       textAlign: TextAlign.center,
-                      style:
-                          TextStyle(color: Theme.of(context).colorScheme.error),
+                      style: TextStyle(color: theme.colorScheme.error),
                     ),
                   ),
-                FilledButton.icon(
-                  onPressed: _busy ? null : _signIn,
-                  icon: const Icon(Icons.login),
-                  label: Text(l10n.googleButton),
-                ),
+                GoogleSignInButton(label: l10n.googleButton, onPressed: _busy ? null : _signIn),
               ],
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// The standard "Sign in with Google" button (Google's branding guidelines,
+/// light theme): white, thin grey outline, the colored G, rounded ends.
+class GoogleSignInButton extends StatelessWidget {
+  const GoogleSignInButton({super.key, required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return OutlinedButton(
+      onPressed: onPressed,
+      style: OutlinedButton.styleFrom(
+        backgroundColor: Colors.white,
+        foregroundColor: const Color(0xFF1F1F1F),
+        disabledForegroundColor: const Color(0x611F1F1F),
+        side: const BorderSide(color: Color(0xFF747775)),
+        shape: const StadiumBorder(),
+        minimumSize: const Size(0, 40),
+        padding: const EdgeInsets.only(left: 12, right: 12),
+        textStyle: const TextStyle(fontFamily: 'Roboto', fontWeight: FontWeight.w500, fontSize: 14, letterSpacing: 0.25),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SvgPicture.asset('assets/images/google_g.svg', key: const Key('google-logo'), width: 20, height: 20),
+          const SizedBox(width: 10),
+          Text(label),
+        ],
       ),
     );
   }

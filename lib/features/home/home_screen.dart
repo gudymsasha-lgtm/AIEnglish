@@ -111,17 +111,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       const SizedBox(height: 8),
       Text(l10n.positionLabel, style: theme.textTheme.titleMedium),
       const SizedBox(height: 8),
-      Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: [
-          for (final position in positions)
-            ChoiceChip(
-              label: Text(position.titleUk),
-              selected: _positionId == position.id,
-              onSelected: (_) => setState(() => _positionId = position.id),
-            ),
+      DropdownMenu<String>(
+        key: const Key('position'),
+        expandedInsets: EdgeInsets.zero,
+        hintText: l10n.positionHint,
+        initialSelection: _positionId,
+        requestFocusOnTap: false,
+        menuHeight: 320,
+        dropdownMenuEntries: [
+          for (final position in positions) DropdownMenuEntry(value: position.id, label: position.titleUk),
         ],
+        onSelected: (id) => setState(() => _positionId = id),
       ),
       const SizedBox(height: 24),
       Text(l10n.levelLabel, style: theme.textTheme.titleMedium),

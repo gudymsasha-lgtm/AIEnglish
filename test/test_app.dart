@@ -103,4 +103,12 @@ class TestApp {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.runAsync(db.close);
   }
+
+  /// Opens the position list on the start screen and picks [title].
+  Future<void> pickPosition(WidgetTester tester, String title) async {
+    await tap(tester, find.byKey(const Key('position')));
+    await tester.pump(const Duration(milliseconds: 300)); // menu opens
+    await tap(tester, find.text(title).last);
+    await tester.pump(const Duration(milliseconds: 300)); // menu closes
+  }
 }
