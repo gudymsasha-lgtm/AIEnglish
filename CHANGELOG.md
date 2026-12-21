@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented here.
 
+## [0.7.0] - 2026-12-21
+
+### Added
+- Interview summary: after the interview "Подивитися підсумок" shows a score from 1 to 10, short feedback in Ukrainian (what went well, what to improve) and 5–8 new words with translations.
+- The new words go straight to "Повторення → Слова".
+- Past interviews get their summary the first time you open them in History; without internet the conversation still opens and the summary waits ("Підсумок з'явиться, коли буде інтернет", with a retry button).
+- The history list shows the score, for example "7/10".
+- Server: Edge Function action `summary`; new column `interviews.feedback` (synced). Local database schema version 4, upgraded automatically.
+
 ## [0.6.0] - 2026-12-21
 
 ### Added

@@ -46,6 +46,10 @@ user's own token, and a user calling them directly can only use up their own lim
 The AI interviewer lives in `supabase/functions/interview/`. The app never talks to the AI
 directly and holds no AI key.
 
+Actions (POST body `action`): `start` (first question, counts the daily start), `next`
+(mistakes in the newest answer and the next question), `summary` (after the interview: score
+1–10, short feedback in Ukrainian and up to 8 new words; counts as one AI call).
+
 - `logic.ts`: request checks, prompt, JSON schema, reading the model's answer (no network).
 - `handler.ts`: HTTP layer and error codes; gets the database and the model from outside.
 - `ai_model.ts`: the `AiModel` interface. The provider is a swappable part.
