@@ -62,7 +62,11 @@ class HistoryScreen extends ConsumerWidget {
                 for (final entry in value)
                   ListTile(
                     title: Text(titles[entry.interview.positionId] ?? entry.interview.positionId),
-                    subtitle: Text('${formatInterviewDate(entry.interview.startedAt)} · ${entry.interview.level}'),
+                    subtitle: Text([
+                      formatInterviewDate(entry.interview.startedAt),
+                      entry.interview.level,
+                      if (entry.interview.score != null) '${entry.interview.score}/10',
+                    ].join(' · ')),
                     trailing: Text(
                       mistakesText(l10n, entry.mistakeCount),
                       style: entry.mistakeCount > 0 ? TextStyle(color: theme.colorScheme.error) : null,

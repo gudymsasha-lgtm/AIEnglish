@@ -43,7 +43,6 @@
   "aiUnavailable": "Інтерв'юер зараз недоступний. Спробуй ще раз трохи пізніше",
   "interviewNotAllowed": "Цю співбесіду не можна продовжити. Почни нову",
   "interviewFinished": "Співбесіду завершено",
-  "toHistoryButton": "До історії",
   "mistakeTooltip": "Є помилка: натисни, щоб побачити, як краще",
   "betterWay": "Як краще",
   "historyMistakes": "Помилок: {count}",
@@ -70,5 +69,19 @@
   "practiceLearned": "Позначено як вивчене",
   "practiceUndo": "Скасувати",
   "practiceWordHint": "Що це означає?",
-  "practiceWordsEmpty": "Нові слова з'являться після підсумку співбесіди"
+  "practiceWordsEmpty": "Нові слова з'являться після підсумку співбесіди",
+  "summaryTitle": "Підсумок",
+  "summaryScore": "Оцінка: {score} з 10",
+  "@summaryScore": {
+    "placeholders": {
+      "score": {"type": "int"}
+    }
+  },
+  "summaryWords": "Нові слова (уже в «Повторенні»)",
+  "summaryLoading": "Готую підсумок…",
+  "summaryOffline": "Підсумок з'явиться, коли буде інтернет",
+  "summaryFailed": "Не вдалося зробити підсумок",
+  "summaryLimit": "Для цієї співбесіди вичерпано звернення до AI",
+  "summaryRetry": "Спробувати ще раз",
+  "viewSummaryButton": "Подивитися підсумок"
 }
