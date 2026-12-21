@@ -28,6 +28,38 @@ flutter pub get
 flutter run
 ```
 
+## Release build
+
+Google Play needs an app bundle signed with your own upload key. The key and its passwords
+stay on your computer: never in git, never in a chat. Keep a backup of both in a safe place;
+without them you cannot publish updates.
+
+1. Create the key once (outside the project folder):
+
+   ```powershell
+   New-Item -ItemType Directory -Force "$env:USERPROFILE\keys"
+   & "C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe" -genkeypair -v -keystore "$env:USERPROFILE\keys\aienglish-upload.jks" -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+   ```
+
+2. Copy `android/key.properties.example` to `android/key.properties` (it is in `.gitignore`)
+   and fill in the path and passwords.
+3. Build: `flutter build appbundle --release` → `build/app/outputs/bundle/release/app-release.aab`.
+4. Google sign-in in a release build needs the key's SHA-1 fingerprint in Google Cloud Console
+   (an Android OAuth client for `com.aienglish.ai_english`). Show it with:
+
+   ```powershell
+   & "C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe" -list -v -keystore "$env:USERPROFILE\keys\aienglish-upload.jks" -alias upload
+   ```
+
+   With Play App Signing, also add the SHA-1 of the app signing key from
+   Play Console → Test and release → App integrity.
+
+Without `android/key.properties` the release build is signed with the debug key (fine for CI
+and for trying it on your own phone, not for Google Play).
+
+The launcher icon is drawn by `dart run tool/make_icon.dart`; `docs/play/icon-512.png` is the
+512×512 icon for the store page.
+
 ## Backend
 
 Supabase: Postgres with Row Level Security and Google sign-in.
