@@ -2,7 +2,12 @@
 
 All notable changes to this project are documented here.
 
-## [Unreleased] - server only, 2026-12-21
+## [0.5.0] - 2026-12-21
+
+### Added
+- History shows each finished interview with its date and time, the position name in Ukrainian, the level and the number of mistakes ("Без помилок" when there were none).
+- Tapping an interview in History opens the whole conversation: questions, answers and the ⚠ marks with the better phrase and explanation. Works without internet.
+- The phone keeps a local copy of position names (local database schema version 3, upgraded automatically), refreshed whenever the start screen loads positions.
 
 ### Changed
 - The AI interviewer now runs on Groq (free plan, `openai/gpt-oss-120b`), because the Gemini key kept failing with "prepayment credits are depleted". Gemini stays as a fallback.
