@@ -45,13 +45,19 @@ Deno.test("parseRequest accepts a next request and trims answers", () => {
   });
 });
 
+Deno.test("parseRequest accepts the beginner level A1", () => {
+  const req = parseRequest({ action: "start", interviewId: id, positionId: "flutter_dev", level: "A1" });
+  assertEquals(req.level, "A1");
+  assertStringIncludes(buildSystemPrompt("Waiter", "A1"), "A1");
+});
+
 Deno.test("parseRequest rejects bad input", () => {
   const base = { action: "next", interviewId: id, positionId: "flutter_dev", level: "B1", turns: qa(1) };
   const bad: unknown[] = [
     null,
     "text",
     { ...base, action: "finish" },
-    { ...base, level: "A1" },
+    { ...base, level: "A0" },
     { ...base, interviewId: "not-a-uuid" },
     { ...base, positionId: "" },
     { ...base, positionId: "Robert'); drop table" },

@@ -9,7 +9,7 @@ import '../auth/auth_repository.dart';
 import '../interview/interview_providers.dart';
 import '../interview/positions_repository.dart';
 
-const _levels = ['A2', 'B1', 'B2', 'C1'];
+const _levels = ['A1', 'A2', 'B1', 'B2', 'C1'];
 
 enum _MenuAction { signOut, deleteAccount }
 

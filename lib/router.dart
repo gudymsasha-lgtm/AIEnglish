@@ -42,7 +42,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           return id == 'new'
               ? InterviewScreen.start(
                   positionId: query['position'] ?? '',
-                  level: const {'A2', 'B1', 'B2', 'C1'}.contains(query['level']) ? query['level']! : 'B1',
+                  level: const {'A1', 'A2', 'B1', 'B2', 'C1'}.contains(query['level']) ? query['level']! : 'B1',
                 )
               : InterviewScreen.resume(resumeId: id);
         },

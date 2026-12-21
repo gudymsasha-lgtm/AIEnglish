@@ -31,7 +31,7 @@ void main() {
     expect(find.text('Офіціант'), findsWidgets);
     await app.tap(tester, find.text('Офіціант').last);
     await tester.pump(const Duration(milliseconds: 300));
-    for (final level in ['A2', 'B1', 'B2', 'C1']) {
+    for (final level in ['A1', 'A2', 'B1', 'B2', 'C1']) {
       expect(find.text(level), findsOneWidget);
     }
     expect(find.text('Сьогодні лишилось: 2 з 3'), findsOneWidget);

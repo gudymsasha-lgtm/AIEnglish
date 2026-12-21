@@ -10,6 +10,8 @@ All notable changes to this project are documented here.
 - Release signing with your own upload key from `android/key.properties` (not in git); see README "Release build".
 - Drafts for Google Play: privacy policy (Ukrainian and English) and store listing with Data safety answers in `docs/play/`.
 
+- Level A1 (beginner) next to A2, B1, B2, C1; the interviewer asks the simplest questions. Server: migration `level_a1`.
+
 ### Changed
 - Login screen: no title bar; the app name, a short tagline and the standard white "Sign in with Google" button with the Google logo.
 - Start screen: the position is chosen from a drop-down list instead of a block of chips.

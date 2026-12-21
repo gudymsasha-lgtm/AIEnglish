@@ -1,7 +1,7 @@
 // Pure logic of the `interview` Edge Function: no network, no SDK.
 // Checks the request, builds the prompt, and reads the model's JSON answer.
 
-export const LEVELS = ["A2", "B1", "B2", "C1"] as const;
+export const LEVELS = ["A1", "A2", "B1", "B2", "C1"] as const;
 export type Level = typeof LEVELS[number];
 
 /** The interviewer may finish after this many questions. */
@@ -130,6 +130,7 @@ export function parseRequest(body: unknown): InterviewRequest {
 }
 
 const LEVEL_HINTS: Record<Level, string> = {
+  A1: "the simplest possible questions: very short sentences, basic everyday words, present simple, one thing at a time",
   A2: "very simple, short questions with everyday words",
   B1: "clear questions with common words, one idea per question",
   B2: "natural questions of normal interview difficulty",
