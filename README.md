@@ -9,6 +9,7 @@ An AI job-interview trainer for practising spoken English. Pick a position and y
 - Sign in with Google (Supabase Auth)
 - Voice interview: 6–8 questions, interviewer speaks and shows text, you answer by voice (on-device speech recognition)
 - ⚠ markers on phrases with mistakes during the interview, full review afterwards
+- History with date, position, level and mistake count; open any past interview to reread the conversation and mistakes (offline)
 - Offline-first: history, mistakes and words are stored locally (SQLite / drift) and synced to Supabase when online
 - Offline practice of mistakes and vocabulary
 - Daily interview limit to keep AI costs under control
