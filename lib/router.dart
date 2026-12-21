@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'features/auth/auth_providers.dart';
 import 'features/auth/login_screen.dart';
 import 'features/history/history_screen.dart';
+import 'features/history/interview_review_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/interview/interview_screen.dart';
 import 'features/practice/practice_screen.dart';
@@ -45,6 +46,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                 )
               : InterviewScreen.resume(resumeId: id);
         },
+      ),
+      // A past interview, read-only, over the tabs.
+      GoRoute(
+        path: '/history/:id',
+        builder: (_, state) => InterviewReviewScreen(interviewId: state.pathParameters['id']!),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => _MainShell(shell: shell),
