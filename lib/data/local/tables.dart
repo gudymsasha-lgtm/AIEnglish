@@ -59,3 +59,14 @@ class VocabularyItems extends Table with SyncColumns {
   TextColumn get example => text()();
   BoolColumn get learned => boolean().withDefault(const Constant(false))();
 }
+
+/// Local copy of the server's position names, so history shows them offline.
+/// Not synced: it is refreshed whenever the start screen loads positions.
+class PositionTitles extends Table {
+  TextColumn get id => text()();
+  TextColumn get titleUk => text()();
+  TextColumn get titleEn => text()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}

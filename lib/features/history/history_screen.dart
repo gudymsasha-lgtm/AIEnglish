@@ -1,15 +1,30 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
-import '../../data/local/app_database.dart';
+import '../../data/repositories/interview_repository.dart';
 import '../../data/repositories/providers.dart';
 import '../../data/sync/sync_providers.dart';
 import '../../l10n/gen/app_localizations.dart';
 
-/// Finished interviews, newest first.
-final historyProvider = StreamProvider<List<Interview>>(
-  (ref) => ref.watch(interviewRepositoryProvider).watchHistory(),
+/// Finished interviews with their mistake counts, newest first.
+final historyProvider = StreamProvider<List<HistoryEntry>>(
+  (ref) => ref.watch(interviewRepositoryProvider).watchHistorySummaries(),
 );
+
+/// Position id → Ukrainian title, from the phone's copy (works offline).
+final positionTitlesProvider = StreamProvider<Map<String, String>>(
+  (ref) => ref.watch(positionTitlesRepositoryProvider).watchUkTitles(),
+);
+
+/// When an interview started, in the phone's local time.
+String formatInterviewDate(DateTime startedAt) =>
+    DateFormat.yMMMd('uk').add_Hm().format(startedAt.toLocal());
+
+/// "Помилок: N", or "Без помилок".
+String mistakesText(AppLocalizations l10n, int count) =>
+    count == 0 ? l10n.historyNoMistakes : l10n.historyMistakes(count);
 
 /// List of past interviews. Pull down to sync with the server.
 class HistoryScreen extends ConsumerWidget {
@@ -28,6 +43,8 @@ class HistoryScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final history = ref.watch(historyProvider);
+    final titles = ref.watch(positionTitlesProvider).value ?? const {};
+    final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(l10n.historyTitle)),
       body: switch (history) {
@@ -42,10 +59,15 @@ class HistoryScreen extends ConsumerWidget {
                     padding: const EdgeInsets.only(top: 160),
                     child: Center(child: Text(l10n.historyEmpty)),
                   ),
-                for (final interview in value)
+                for (final entry in value)
                   ListTile(
-                    title: Text(interview.positionId),
-                    subtitle: Text(interview.level),
+                    title: Text(titles[entry.interview.positionId] ?? entry.interview.positionId),
+                    subtitle: Text('${formatInterviewDate(entry.interview.startedAt)} · ${entry.interview.level}'),
+                    trailing: Text(
+                      mistakesText(l10n, entry.mistakeCount),
+                      style: entry.mistakeCount > 0 ? TextStyle(color: theme.colorScheme.error) : null,
+                    ),
+                    onTap: () => context.push('/history/${entry.interview.id}'),
                   ),
               ],
             ),

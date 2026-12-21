@@ -7,7 +7,7 @@ part 'app_database.g.dart';
 
 /// Local SQLite database: the app's source of truth, synced to Supabase.
 @DriftDatabase(
-    tables: [Interviews, InterviewTurns, Mistakes, VocabularyItems, SyncState])
+    tables: [Interviews, InterviewTurns, Mistakes, VocabularyItems, SyncState, PositionTitles])
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
@@ -16,12 +16,13 @@ class AppDatabase extends _$AppDatabase {
       AppDatabase(driftDatabase(name: 'ai_english'));
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onUpgrade: (m, from, to) async {
           if (from < 2) await m.createTable(syncState);
+          if (from < 3) await m.createTable(positionTitles);
         },
       );
 

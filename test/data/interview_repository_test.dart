@@ -97,4 +97,25 @@ void main() {
     expect(turn.isDirty, isTrue);
     expect(turn.updatedAt, clock);
   });
+
+  test('watchHistorySummaries counts mistakes per interview, finished only, newest first', () async {
+    Future<void> add(String id, String status, DateTime started, int mistakes) async {
+      await db.into(db.interviews).insert(InterviewsCompanion.insert(
+            id: id, positionId: 'qa', level: 'B1', status: status, startedAt: started, updatedAt: started));
+      for (var m = 0; m < mistakes; m++) {
+        await db.into(db.mistakes).insert(MistakesCompanion.insert(
+              id: '$id-m$m', interviewId: id, turnId: 't', original: 'a', corrected: 'b',
+              explanation: 'e', updatedAt: started));
+      }
+    }
+
+    await add('old', 'finished', DateTime.utc(2026, 12, 19), 2);
+    await add('new', 'finished', DateTime.utc(2026, 12, 20), 0);
+    await add('open', 'inProgress', DateTime.utc(2026, 12, 21), 1);
+    await add('gone', 'abandoned', DateTime.utc(2026, 12, 18), 1);
+
+    final entries = await repo().watchHistorySummaries().first;
+    expect(entries.map((e) => e.interview.id), ['new', 'old']);
+    expect(entries.map((e) => e.mistakeCount), [0, 2]);
+  });
 }

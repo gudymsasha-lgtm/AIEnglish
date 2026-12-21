@@ -45,5 +45,13 @@
   "interviewFinished": "Співбесіду завершено",
   "toHistoryButton": "До історії",
   "mistakeTooltip": "Є помилка: натисни, щоб побачити, як краще",
-  "betterWay": "Як краще"
+  "betterWay": "Як краще",
+  "historyMistakes": "Помилок: {count}",
+  "@historyMistakes": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "historyNoMistakes": "Без помилок",
+  "interviewNotFound": "Співбесіду не знайдено"
 }
