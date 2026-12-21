@@ -137,4 +137,28 @@ class InterviewRepository {
           ..orderBy([(i) => OrderingTerm.desc(i.startedAt)]))
         .watch();
   }
+
+  /// Finished interviews with how many mistakes each had, newest first.
+  Stream<List<HistoryEntry>> watchHistorySummaries() {
+    final count = _db.mistakes.id.count();
+    final query = _db.select(_db.interviews).join([
+      leftOuterJoin(_db.mistakes, _db.mistakes.interviewId.equalsExp(_db.interviews.id)),
+    ])
+      ..where(_db.interviews.status.equals('finished'))
+      ..addColumns([count])
+      ..groupBy([_db.interviews.id])
+      ..orderBy([OrderingTerm.desc(_db.interviews.startedAt)]);
+    return query.watch().map((rows) => [
+          for (final row in rows)
+            HistoryEntry(interview: row.readTable(_db.interviews), mistakeCount: row.read(count) ?? 0),
+        ]);
+  }
+}
+
+/// One line of the history list.
+class HistoryEntry {
+  const HistoryEntry({required this.interview, required this.mistakeCount});
+
+  final Interview interview;
+  final int mistakeCount;
 }
