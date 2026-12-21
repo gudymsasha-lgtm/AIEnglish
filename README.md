@@ -13,6 +13,7 @@ An AI job-interview trainer for practising spoken English. Pick a position and y
 - Offline-first: history, mistakes and words are stored locally (SQLite / drift) and synced to Supabase when online
 - Offline practice of mistakes and vocabulary as cards: try first, reveal the better phrase, then "I know" or "Again"
 - Daily interview limit to keep AI costs under control
+- Delete account from the app menu (removes all data on the server and on the phone)
 
 ## Tech stack
 
