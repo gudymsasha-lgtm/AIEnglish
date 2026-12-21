@@ -94,4 +94,24 @@ class PracticeRepository {
       isDirty: const Value(true),
     ));
   }
+
+  /// Undo for [markMistakeLearned]: the mistake is back in practice.
+  Future<void> unmarkMistakeLearned(String id) {
+    return (_db.update(_db.mistakes)..where((m) => m.id.equals(id)))
+        .write(MistakesCompanion(
+      learned: const Value(false),
+      updatedAt: Value(_now()),
+      isDirty: const Value(true),
+    ));
+  }
+
+  /// Undo for [markWordLearned]: the word is back in practice.
+  Future<void> unmarkWordLearned(String id) {
+    return (_db.update(_db.vocabularyItems)..where((w) => w.id.equals(id)))
+        .write(VocabularyItemsCompanion(
+      learned: const Value(false),
+      updatedAt: Value(_now()),
+      isDirty: const Value(true),
+    ));
+  }
 }
