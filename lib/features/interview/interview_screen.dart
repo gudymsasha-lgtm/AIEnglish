@@ -98,7 +98,10 @@ class _BottomPanel extends StatelessWidget {
         return Column(mainAxisSize: MainAxisSize.min, children: [
           Text(l10n.interviewFinished, style: theme.textTheme.titleMedium),
           const SizedBox(height: 12),
-          FilledButton(onPressed: () => context.go('/history'), child: Text(l10n.toHistoryButton)),
+          FilledButton(
+            onPressed: () => context.pushReplacement('/history/${state.interviewId}'),
+            child: Text(l10n.viewSummaryButton),
+          ),
         ]);
       case InterviewPhase.failed:
         final error = state.error ?? InterviewApiError.unknown;

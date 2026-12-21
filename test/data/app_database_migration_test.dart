@@ -67,7 +67,30 @@ void main() {
     expect((await db.select(db.interviews).getSingle()).id, 'i1');
   });
 
-  group('sync state', () {
+  test('upgrades a version 3 database: interviews get a feedback column and keep data', () async {
+    final db = AppDatabase(NativeDatabase.memory(setup: (raw) {
+      for (final sql in _v1Tables) {
+        raw.execute(sql);
+      }
+      raw.execute('CREATE TABLE sync_state (key TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY (key))');
+      raw.execute('CREATE TABLE position_titles (id TEXT NOT NULL, title_uk TEXT NOT NULL, '
+          'title_en TEXT NOT NULL, PRIMARY KEY (id))');
+      raw.execute("INSERT INTO interviews (id, updated_at, position_id, level, "
+          "status, started_at) VALUES ('i1', '2026-12-19T10:00:00.000Z', "
+          "'flutter_dev', 'B1', 'finished', '2026-12-19T09:00:00.000Z')");
+      raw.execute('PRAGMA user_version = 3');
+    }));
+    addTearDown(db.close);
+
+    final interview = await db.select(db.interviews).getSingle();
+    expect(interview.id, 'i1');
+    expect(interview.feedback, isNull);
+    await (db.update(db.interviews)..where((i) => i.id.equals('i1')))
+        .write(const InterviewsCompanion(feedback: Value('Добре.')));
+    expect((await db.select(db.interviews).getSingle()).feedback, 'Добре.');
+  });
+
+    group('sync state', () {
     late AppDatabase db;
     setUp(() => db = AppDatabase(NativeDatabase.memory()));
     tearDown(() => db.close());

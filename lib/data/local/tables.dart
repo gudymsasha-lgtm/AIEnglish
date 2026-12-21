@@ -21,6 +21,9 @@ class Interviews extends Table with SyncColumns {
   DateTimeColumn get startedAt => dateTime()();
   DateTimeColumn get finishedAt => dateTime().nullable()();
   IntColumn get score => integer().nullable()();
+
+  /// Short feedback in Ukrainian from the interview summary.
+  TextColumn get feedback => text().nullable()();
 }
 
 /// One question of the interviewer and the user's answer to it.

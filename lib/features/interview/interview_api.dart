@@ -88,6 +88,44 @@ class NextResult {
   final bool done;
 }
 
+/// A new word or phrase from the interview summary.
+class SummaryWord {
+  const SummaryWord({required this.word, required this.translation, required this.example});
+
+  final String word;
+  final String translation;
+  final String example;
+}
+
+/// The AI's summary of a whole interview.
+class SummaryResult {
+  const SummaryResult({required this.score, required this.feedback, required this.words});
+
+  factory SummaryResult.fromJson(Object? json) {
+    if (json case {
+      'score': final int score,
+      'feedback': final String feedback,
+      'words': final List<Object?> words,
+    }) {
+      return SummaryResult(score: score, feedback: feedback, words: [
+        for (final w in words)
+          if (w case {'word': final String word, 'translation': final String translation, 'example': final String example})
+            SummaryWord(word: word, translation: translation, example: example)
+          else
+            throw const FormatException('bad word'),
+      ]);
+    }
+    throw const FormatException('bad summary reply');
+  }
+
+  /// 1 to 10.
+  final int score;
+
+  /// Two or three sentences in Ukrainian.
+  final String feedback;
+  final List<SummaryWord> words;
+}
+
 /// The AI interviewer on the server (Edge Function `interview`).
 abstract interface class InterviewApi {
   /// Starts the interview (counts it against the daily limit once) and
@@ -101,6 +139,15 @@ abstract interface class InterviewApi {
   /// Sends every question with its answer (the last one is the newest answer)
   /// and returns the mistakes in that answer and the next question.
   Future<NextResult> next({
+    required String interviewId,
+    required String positionId,
+    required String level,
+    required List<QaPair> turns,
+  });
+
+  /// Sends the whole finished conversation and returns its summary:
+  /// score, feedback and new words. Counts as one AI call of the interview.
+  Future<SummaryResult> summary({
     required String interviewId,
     required String positionId,
     required String level,

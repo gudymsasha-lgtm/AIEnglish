@@ -20,6 +20,7 @@ void main() {
           startedAt: t,
           finishedAt: Value(t.add(const Duration(minutes: 9))),
           score: const Value(7),
+          feedback: const Value('Добре. Попрацюй над часами.'),
           updatedAt: t,
         ));
     await db.into(db.interviewTurns).insert(InterviewTurnsCompanion.insert(
@@ -59,7 +60,7 @@ void main() {
     final row = await db.select(table.info).getSingle();
     expect(table.toRemote(row).keys.toSet(), {
       'id', 'position_id', 'level', 'status', 'started_at', 'finished_at',
-      'score', 'updated_at',
+      'score', 'feedback', 'updated_at',
     });
     expect(table.toRemote(row)['started_at'], '2026-12-20T10:30:00.000Z');
   });
@@ -81,6 +82,16 @@ void main() {
       expect(table.toRemote(back), table.toRemote(original),
           reason: table.serverName);
     }
+  });
+
+  test('an interview without feedback round-trips as null', () async {
+    await db.into(db.interviews).insert(InterviewsCompanion.insert(
+        id: 'i2', positionId: 'qa', level: 'B1', status: 'finished', startedAt: t, updatedAt: t));
+    final table = syncTables(db).first;
+    final json = table.toRemote(await db.select(table.info).getSingle());
+    expect(json['feedback'], isNull);
+    await db.into(table.info).insertOnConflictUpdate(table.fromRemote(json));
+    expect((await db.select(db.interviews).getSingle()).feedback, isNull);
   });
 
   test('a time with an offset is read as the same moment in UTC', () async {

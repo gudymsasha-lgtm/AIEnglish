@@ -62,6 +62,7 @@ List<SyncTable<SyncColumns, DataClass>> syncTables(AppDatabase db) => [
           'started_at': _time(r.startedAt),
           'finished_at': _timeOrNull(r.finishedAt),
           'score': r.score,
+          'feedback': r.feedback,
           'updated_at': _time(r.updatedAt),
         },
         fromRemote: (j) => InterviewsCompanion.insert(
@@ -72,6 +73,7 @@ List<SyncTable<SyncColumns, DataClass>> syncTables(AppDatabase db) => [
           startedAt: _parse(j['started_at']),
           finishedAt: Value(_parseOrNull(j['finished_at'])),
           score: Value(j['score'] as int?),
+          feedback: Value(j['feedback'] as String?),
           updatedAt: _parse(j['updated_at']),
           isDirty: const Value(false),
         ),

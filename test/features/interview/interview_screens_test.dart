@@ -103,7 +103,7 @@ void main() {
     await app.dispose(tester);
   });
 
-  testWidgets('the end of the interview leads to the history', (tester) async {
+  testWidgets('after the interview "Подивитися підсумок" opens the summary', (tester) async {
     final app = TestApp();
     app.api.questionsPerInterview = 2;
     await app.pump(tester);
@@ -112,8 +112,10 @@ void main() {
     await say(tester, app, 'Two.');
 
     expect(find.text('Співбесіду завершено'), findsOneWidget);
-    await app.tap(tester, find.text('До історії'));
-    expect(find.text('Історія'), findsWidgets);
+    await app.tap(tester, find.text('Подивитися підсумок'));
+    await app.settle(tester);
+    expect(find.text('Оцінка: 7 з 10'), findsOneWidget);
+    expect(find.text('One.'), findsOneWidget);
     await app.dispose(tester);
   });
 

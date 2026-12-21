@@ -11,6 +11,8 @@ export const MAX_QUESTIONS = 8;
 export const MAX_ANSWER_LENGTH = 2000;
 const MAX_QUESTION_LENGTH = 1000;
 const MAX_MISTAKES = 5;
+/** At most this many new words in a summary. */
+export const MAX_WORDS = 8;
 
 export interface QaPair {
   question: string;
@@ -33,7 +35,28 @@ export interface NextRequest {
   turns: QaPair[];
 }
 
-export type InterviewRequest = StartRequest | NextRequest;
+export interface SummaryRequest {
+  action: "summary";
+  interviewId: string;
+  positionId: string;
+  level: Level;
+  /** The whole conversation: every question with its answer. */
+  turns: QaPair[];
+}
+
+export type InterviewRequest = StartRequest | NextRequest | SummaryRequest;
+
+export interface SummaryWord {
+  word: string;
+  translation: string;
+  example: string;
+}
+
+export interface SummaryResult {
+  score: number;
+  feedback: string;
+  words: SummaryWord[];
+}
 
 export interface Mistake {
   original: string;
@@ -72,7 +95,7 @@ function isObject(value: unknown): value is Record<string, unknown> {
 export function parseRequest(body: unknown): InterviewRequest {
   if (!isObject(body)) throw new BadRequest("body must be an object");
   const { action, interviewId, positionId, level } = body;
-  if (action !== "start" && action !== "next") throw new BadRequest("unknown action");
+  if (action !== "start" && action !== "next" && action !== "summary") throw new BadRequest("unknown action");
   if (typeof interviewId !== "string" || !UUID.test(interviewId)) {
     throw new BadRequest("interviewId must be a UUID");
   }
@@ -137,7 +160,7 @@ const START_MESSAGE =
   "Start the interview: greet the candidate in one short sentence and ask the first question. " +
   "There is no answer yet, so return an empty mistakes list.";
 
-export function buildMessages(req: InterviewRequest): ChatMessage[] {
+export function buildMessages(req: StartRequest | NextRequest): ChatMessage[] {
   const messages: ChatMessage[] = [{ role: "user", text: START_MESSAGE }];
   if (req.action === "start") return messages;
 
@@ -229,4 +252,76 @@ export function interpretModelOutput(text: string, questionsAsked: number): Next
     throw new BadModelOutput(`ended after only ${questionsAsked} questions`);
   }
   return { mistakes, nextQuestion, done: false };
+}
+
+export function buildSummaryPrompt(positionTitleEn: string, level: Level): string {
+  return [
+    `You are an examiner of spoken English. The candidate just had a job interview for the position: ${positionTitleEn}.`,
+    `The candidate's English level is ${level}.`,
+    "The answers come from speech recognition on a phone: ignore punctuation, capital letters and small recognition slips.",
+    "",
+    "Give:",
+    `- score: an integer from 1 to 10 for the candidate's English in this interview, judged for level ${level};`,
+    "- feedback: 2 or 3 simple sentences in Ukrainian: what went well, and the one most important thing to improve;",
+    `- words: 5 to ${MAX_WORDS} useful English words or short phrases for this position and level that the candidate`,
+    "  used wrongly or could have used. For each: a Ukrainian translation and a short English example sentence for an interview.",
+    "Reply only with JSON that matches the given schema.",
+  ].join("\n");
+}
+
+export function buildSummaryMessages(req: SummaryRequest): ChatMessage[] {
+  const conversation = req.turns
+    .map((turn, i) => `Question ${i + 1}: ${turn.question}\nAnswer ${i + 1}: ${turn.answer}`)
+    .join("\n\n");
+  return [{ role: "user", text: `The interview:\n\n${conversation}\n\nWrite the summary.` }];
+}
+
+export const summarySchema = {
+  type: "object",
+  properties: {
+    score: { type: "integer", description: "1 to 10." },
+    feedback: { type: "string", description: "2 or 3 simple sentences in Ukrainian." },
+    words: {
+      type: "array",
+      maxItems: MAX_WORDS,
+      items: {
+        type: "object",
+        properties: {
+          word: { type: "string", description: "An English word or short phrase." },
+          translation: { type: "string", description: "Ukrainian translation." },
+          example: { type: "string", description: "A short English example sentence." },
+        },
+        required: ["word", "translation", "example"],
+      },
+    },
+  },
+  required: ["score", "feedback", "words"],
+};
+
+/** Reads the model's summary; fixes what can be fixed, refuses the rest. */
+export function interpretSummaryOutput(text: string): SummaryResult {
+  const json = text.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+  let data: unknown;
+  try {
+    data = JSON.parse(json);
+  } catch {
+    throw new BadModelOutput("not JSON");
+  }
+  if (!isObject(data)) throw new BadModelOutput("not an object");
+  const { score, feedback, words } = data;
+  if (typeof score !== "number" || !Number.isFinite(score)) throw new BadModelOutput("bad score");
+  if (typeof feedback !== "string" || feedback.trim() === "") throw new BadModelOutput("no feedback");
+  if (!Array.isArray(words)) throw new BadModelOutput("no words list");
+  const clean = words.map((w): SummaryWord => {
+    if (!isObject(w) || typeof w.word !== "string" || typeof w.translation !== "string" ||
+      typeof w.example !== "string") {
+      throw new BadModelOutput("bad word");
+    }
+    return { word: w.word.trim(), translation: w.translation.trim(), example: w.example.trim() };
+  }).filter((w) => w.word !== "" && w.translation !== "").slice(0, MAX_WORDS);
+  return {
+    score: Math.min(10, Math.max(1, Math.round(score))),
+    feedback: feedback.trim(),
+    words: clean,
+  };
 }

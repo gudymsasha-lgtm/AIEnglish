@@ -40,7 +40,26 @@ class SupabaseInterviewApi implements InterviewApi {
     );
   }
 
-  Future<T> _call<T>(Map<String, Object> body, T Function(Object?) parse) async {
+  @override
+  Future<SummaryResult> summary({
+    required String interviewId,
+    required String positionId,
+    required String level,
+    required List<QaPair> turns,
+  }) {
+    return _call(
+      {
+        'action': 'summary',
+        'interviewId': interviewId,
+        'positionId': positionId,
+        'level': level,
+        'turns': [for (final turn in turns) turn.toJson()],
+      },
+      SummaryResult.fromJson,
+    );
+  }
+
+    Future<T> _call<T>(Map<String, Object> body, T Function(Object?) parse) async {
     try {
       final response = await _functions.invoke('interview', body: body).timeout(timeout);
       return parse(response.data);

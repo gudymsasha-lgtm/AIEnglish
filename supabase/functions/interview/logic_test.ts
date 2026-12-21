@@ -3,9 +3,12 @@ import {
   BadModelOutput,
   BadRequest,
   buildMessages,
+  buildSummaryMessages,
   buildSystemPrompt,
   interpretModelOutput,
   interpretStartOutput,
+  interpretSummaryOutput,
+  MAX_WORDS,
   MAX_ANSWER_LENGTH,
   MAX_QUESTIONS,
   outputSchema,
@@ -222,4 +225,75 @@ Deno.test("interpretModelOutput rejects broken output", () => {
 Deno.test("errors carry a stable code for the HTTP layer", () => {
   assert(new BadRequest("x") instanceof Error);
   assert(new BadModelOutput("x") instanceof Error);
+});
+
+const summaryRequest = {
+  action: "summary",
+  interviewId: id,
+  positionId: "flutter_dev",
+  level: "B1",
+  turns: [
+    { question: "Tell me about yourself.", answer: "I am work as developer." },
+    { question: "Why Flutter?", answer: "Because it fast." },
+  ],
+};
+
+Deno.test("parseRequest accepts summary with turns", () => {
+  const req = parseRequest(summaryRequest);
+  assertEquals(req.action, "summary");
+  if (req.action !== "summary") throw new Error("not summary");
+  assertEquals(req.turns.length, 2);
+});
+
+Deno.test("parseRequest rejects summary without turns", () => {
+  assertThrows(() => parseRequest({ ...summaryRequest, turns: [] }), BadRequest);
+});
+
+const word = (w: string) => ({ word: w, translation: "переклад", example: "An example." });
+
+Deno.test("interpretSummaryOutput reads score, feedback and words", () => {
+  const result = interpretSummaryOutput(JSON.stringify({
+    score: 7,
+    feedback: " Добре. ",
+    words: [{ word: " deadline ", translation: "термін", example: "I meet deadlines." }],
+  }));
+  assertEquals(result, {
+    score: 7,
+    feedback: "Добре.",
+    words: [{ word: "deadline", translation: "термін", example: "I meet deadlines." }],
+  });
+});
+
+Deno.test("interpretSummaryOutput clamps the score to 1..10", () => {
+  const score = (s: number) =>
+    interpretSummaryOutput(JSON.stringify({ score: s, feedback: "Ok.", words: [] })).score;
+  assertEquals(score(0), 1);
+  assertEquals(score(15), 10);
+  assertEquals(score(7.6), 8);
+});
+
+Deno.test("interpretSummaryOutput drops empty words and keeps at most 8", () => {
+  const words = [word(""), ...Array.from({ length: 9 }, (_, i) => word(`w${i}`))];
+  const result = interpretSummaryOutput(JSON.stringify({ score: 5, feedback: "Ok.", words }));
+  assertEquals(result.words.length, MAX_WORDS);
+  assertEquals(result.words[0].word, "w0");
+});
+
+Deno.test("interpretSummaryOutput rejects empty feedback", () => {
+  assertThrows(
+    () => interpretSummaryOutput(JSON.stringify({ score: 5, feedback: " ", words: [] })),
+    BadModelOutput,
+  );
+});
+
+Deno.test("buildSummaryMessages puts the whole conversation into one user message", () => {
+  const req = parseRequest(summaryRequest);
+  if (req.action !== "summary") throw new Error("not summary");
+  const messages = buildSummaryMessages(req);
+  assertEquals(messages.length, 1);
+  assertEquals(messages[0].role, "user");
+  const text = messages[0].text;
+  assert(text.indexOf("Tell me about yourself.") < text.indexOf("I am work as developer."));
+  assert(text.indexOf("I am work as developer.") < text.indexOf("Why Flutter?"));
+  assert(text.indexOf("Why Flutter?") < text.indexOf("Because it fast."));
 });

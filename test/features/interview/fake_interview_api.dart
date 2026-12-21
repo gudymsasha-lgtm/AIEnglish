@@ -11,7 +11,7 @@ class FakeInterviewApi implements InterviewApi {
   /// Mistakes returned for an answer, by its text.
   final Map<String, List<MistakeDraft>> mistakesFor = {};
 
-  /// The next call (start or next) fails with this error, once.
+  /// The next call (start, next or summary) fails with this error, once.
   InterviewApiError? failNext;
 
   /// When set, the next call waits for this before answering.
@@ -19,6 +19,14 @@ class FakeInterviewApi implements InterviewApi {
 
   final List<String> startCalls = [];
   final List<List<QaPair>> nextCalls = [];
+  final List<List<QaPair>> summaryCalls = [];
+
+  /// What [summary] returns.
+  SummaryResult summaryResult = const SummaryResult(
+    score: 7,
+    feedback: 'Добре розповідаєш про досвід. Попрацюй над часами.',
+    words: [SummaryWord(word: 'deadline', translation: 'термін', example: 'I always meet deadlines.')],
+  );
 
   Future<void> _gate() async {
     final hold = holdNext;
@@ -54,5 +62,17 @@ class FakeInterviewApi implements InterviewApi {
       return NextResult(mistakes: mistakes, nextQuestion: null, done: true);
     }
     return NextResult(mistakes: mistakes, nextQuestion: 'Q${turns.length + 1}?', done: false);
+  }
+
+  @override
+  Future<SummaryResult> summary({
+    required String interviewId,
+    required String positionId,
+    required String level,
+    required List<QaPair> turns,
+  }) async {
+    summaryCalls.add(List.of(turns));
+    await _gate();
+    return summaryResult;
   }
 }
