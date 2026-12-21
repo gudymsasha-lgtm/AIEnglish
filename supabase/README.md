@@ -49,11 +49,13 @@ directly and holds no AI key.
 - `logic.ts`: request checks, prompt, JSON schema, reading the model's answer (no network).
 - `handler.ts`: HTTP layer and error codes; gets the database and the model from outside.
 - `ai_model.ts`: the `AiModel` interface. The provider is a swappable part.
-- `gemini_model.ts`: Google Gemini (free tier, model `gemini-3.8-flash` by default).
+- `groq_model.ts`: Groq (free plan, model `openai/gpt-oss-120b` by default, strict JSON schema). Used when `GROQ_API_KEY` is set.
+- `gemini_model.ts`: Google Gemini (model `gemini-3.8-flash` by default). Fallback when there is no `GROQ_API_KEY`.
 - `index.ts`: wires it together; uses the database with the caller's own token.
 
-Secrets (Dashboard → Edge Functions → Secrets): `GEMINI_API_KEY` (required) and
-`GEMINI_MODEL` (optional, to change the model without code). JWT verification stays on.
+Secrets (Dashboard → Edge Functions → Secrets): `GROQ_API_KEY` (and optional `GROQ_MODEL`),
+or as a fallback `GEMINI_API_KEY` (and optional `GEMINI_MODEL`). A failed AI call is given back
+to the interview (`refund_ai_call`), so an AI outage does not use up its 12 calls. JWT verification stays on.
 
 Tests: `cd supabase/functions/interview; deno test` (CI runs them too).
 
@@ -82,4 +84,4 @@ and ends with `quota_check passed`.
 
 Only the project URL and the publishable key are in the app
 (`lib/config/supabase_config.dart`). The `service_role` key, the database password
-and the Gemini API key (`GEMINI_API_KEY`) live only in Supabase (project settings / Edge Function secrets).
+and the AI keys (`GROQ_API_KEY`, `GEMINI_API_KEY`) live only in Supabase (project settings / Edge Function secrets).

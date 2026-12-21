@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented here.
 
+## [Unreleased] - server only, 2026-12-21
+
+### Changed
+- The AI interviewer now runs on Groq (free plan, `openai/gpt-oss-120b`), because the Gemini key kept failing with "prepayment credits are depleted". Gemini stays as a fallback.
+
+### Fixed
+- A failed AI call (any AI service error) no longer uses up one of the interview's 12 calls.
+- A call without a signed-in user gets 401 instead of 500.
+
 ## [0.4.0] - 2026-12-20
 
 ### Added

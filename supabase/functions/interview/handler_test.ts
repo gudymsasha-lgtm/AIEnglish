@@ -196,3 +196,11 @@ Deno.test("a caller who is not signed in (database says permission denied) gets 
   const res = await handler(post({ action: "start", interviewId: id, positionId: "flutter_dev", level: "B1" }));
   assertEquals(res.status, 401);
 });
+
+Deno.test("any AI provider failure (e.g. billing 402) gives the AI call back", async () => {
+  const { backend, model, handler } = setup();
+  model.reply = new Error("402 prepayment credits are depleted");
+  const res = await handler(post({ action: "start", interviewId: id, positionId: "flutter_dev", level: "B1" }));
+  assertEquals(res.status, 502);
+  assertEquals(backend.calls.includes(`refund:${id}`), true);
+});

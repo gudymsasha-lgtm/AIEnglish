@@ -17,7 +17,7 @@ An AI job-interview trainer for practising spoken English. Pick a position and y
 
 - Flutter 3.47 / Dart 3.13, Riverpod, go_router, drift
 - Supabase: Postgres with RLS, Auth, Edge Functions
-- Google Gemini (free tier, swappable) called only from a Supabase Edge Function — no API keys in the app
+- Groq (free plan, `openai/gpt-oss-120b`; swappable, Gemini kept as a fallback) called only from a Supabase Edge Function — no API keys in the app
 - GitHub Actions CI: `flutter analyze` + `flutter test`, and `deno test` for the Edge Function
 
 ## Getting started
@@ -36,7 +36,7 @@ Schema changes are migration files in `supabase/migrations/`; see [supabase/READ
 
 The app never calls the AI itself. It calls the Supabase Edge Function `interview`,
 which checks the daily limit in the database (3 interviews per UTC day, counted on the
-server), asks Google Gemini for the next question and the mistakes in the last answer
+server), asks the AI model (Groq) for the next question and the mistakes in the last answer
 (strict JSON), and returns them. The AI provider sits behind one interface, so it can be
 replaced without touching the app. Speech recognition and text-to-speech run on the phone,
 also behind interfaces. Details: [supabase/README.md](supabase/README.md).
