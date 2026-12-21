@@ -12,6 +12,11 @@ final openMistakesProvider = StreamProvider<List<Mistake>>(
   (ref) => ref.watch(practiceRepositoryProvider).watchOpenMistakes(),
 );
 
+/// Words not yet marked as learned.
+final openWordsProvider = StreamProvider<List<VocabularyItem>>(
+  (ref) => ref.watch(practiceRepositoryProvider).watchOpenWords(),
+);
+
 enum _Section { mistakes, words }
 
 /// Offline practice: one card at a time, mistakes and words.
@@ -27,6 +32,7 @@ class _PracticeScreenState extends ConsumerState<PracticeScreen> {
 
   /// Cards put off with "Ще повторю" in this visit (no spaced repetition).
   final List<String> _postponedMistakes = [];
+  final List<String> _postponedWords = [];
 
   @override
   Widget build(BuildContext context) {
@@ -49,7 +55,7 @@ class _PracticeScreenState extends ConsumerState<PracticeScreen> {
           Expanded(
             child: switch (_section) {
               _Section.mistakes => _mistakes(l10n),
-              _Section.words => const SizedBox.shrink(),
+              _Section.words => _words(l10n),
             },
           ),
         ],
@@ -75,6 +81,33 @@ class _PracticeScreenState extends ConsumerState<PracticeScreen> {
               undo: () => ref.read(practiceRepositoryProvider).unmarkMistakeLearned(card.id),
             ),
             onAgain: () => setState(() => _postponedMistakes
+              ..remove(card.id)
+              ..add(card.id)),
+          );
+        }(),
+      AsyncError(:final error) => Center(child: Text('$error')),
+      _ => const Center(child: CircularProgressIndicator()),
+    };
+  }
+
+  Widget _words(AppLocalizations l10n) {
+    return switch (ref.watch(openWordsProvider)) {
+      AsyncData(:final value) when value.isEmpty => Center(child: Text(l10n.practiceWordsEmpty)),
+      AsyncData(:final value) => () {
+          final queue = practiceQueue(value, _postponedWords, (w) => w.id);
+          final card = queue.first;
+          return PracticeCard(
+            key: ValueKey('word-${card.id}-${_postponedWords.length}'),
+            hint: l10n.practiceWordHint,
+            front: card.word,
+            back: card.translation,
+            note: card.example,
+            counter: l10n.practiceCounter(1, queue.length),
+            onKnow: () => _know(
+              learn: () => ref.read(practiceRepositoryProvider).markWordLearned(card.id),
+              undo: () => ref.read(practiceRepositoryProvider).unmarkWordLearned(card.id),
+            ),
+            onAgain: () => setState(() => _postponedWords
               ..remove(card.id)
               ..add(card.id)),
           );

@@ -68,5 +68,7 @@
     }
   },
   "practiceLearned": "Позначено як вивчене",
-  "practiceUndo": "Скасувати"
+  "practiceUndo": "Скасувати",
+  "practiceWordHint": "Що це означає?",
+  "practiceWordsEmpty": "Нові слова з'являться після підсумку співбесіди"
 }
