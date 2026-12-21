@@ -118,4 +118,21 @@ void main() {
     expect(entries.map((e) => e.interview.id), ['new', 'old']);
     expect(entries.map((e) => e.mistakeCount), [0, 2]);
   });
+
+  test('saveSummary sets score and feedback and marks for sync', () async {
+    final r = repo();
+    final id = await r.startInterview(positionId: 'qa', level: 'B1');
+    await r.finishInterview(id);
+    await (db.update(db.interviews)..where((i) => i.id.equals(id)))
+        .write(const InterviewsCompanion(isDirty: Value(false)));
+    clock = clock.add(const Duration(minutes: 5));
+
+    await r.saveSummary(id, score: 8, feedback: 'Добре.');
+
+    final row = await r.interviewById(id);
+    expect(row!.score, 8);
+    expect(row.feedback, 'Добре.');
+    expect(row.isDirty, isTrue);
+    expect(row.updatedAt, clock);
+  });
 }

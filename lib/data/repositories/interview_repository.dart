@@ -90,7 +90,18 @@ class InterviewRepository {
     ));
   }
 
-  /// Marks an interview as given up (for example, the daily limit was reached).
+  /// Stores the AI summary of a finished interview.
+  Future<void> saveSummary(String interviewId, {required int score, required String feedback}) {
+    return (_db.update(_db.interviews)..where((i) => i.id.equals(interviewId)))
+        .write(InterviewsCompanion(
+      score: Value(score),
+      feedback: Value(feedback),
+      updatedAt: Value(_now()),
+      isDirty: const Value(true),
+    ));
+  }
+
+    /// Marks an interview as given up (for example, the daily limit was reached).
   Future<void> abandonInterview(String interviewId) {
     return (_db.update(_db.interviews)..where((i) => i.id.equals(interviewId)))
         .write(InterviewsCompanion(

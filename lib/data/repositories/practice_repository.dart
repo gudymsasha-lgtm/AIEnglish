@@ -63,7 +63,15 @@ class PracticeRepository {
         .get();
   }
 
-  Stream<List<Mistake>> watchOpenMistakes() {
+  /// Words that came from one interview's summary, learned or not.
+  Future<List<VocabularyItem>> wordsOf(String interviewId) {
+    return (_db.select(_db.vocabularyItems)
+          ..where((w) => w.interviewId.equals(interviewId))
+          ..orderBy([(w) => OrderingTerm.asc(w.word)]))
+        .get();
+  }
+
+    Stream<List<Mistake>> watchOpenMistakes() {
     return (_db.select(_db.mistakes)
           ..where((m) => m.learned.equals(false))
           ..orderBy([(m) => OrderingTerm.asc(m.updatedAt)]))
